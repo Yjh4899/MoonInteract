@@ -78,3 +78,21 @@ pub async fn Session::send_line(self : Session, input : Bytes) -> Unit {
   }
   self.terminal.write(input + b"\n")
 }
+
+///|
+pub(all) suberror ExitError {
+  UnexpectedExit(expected~ : Int32, actual~ : Int32)
+}
+
+///|
+/// Wait for the child to exit and report expected and actual exit codes.
+/// Use after the conversation has consumed the expected terminal output.
+pub async fn Session::assert_exit(
+  self : Session,
+  expected~ : Int32 = 0,
+) -> Unit {
+  let actual = self.terminal.wait()
+  if actual != expected {
+    raise UnexpectedExit(expected~, actual~)
+  }
+}

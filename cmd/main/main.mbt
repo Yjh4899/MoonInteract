@@ -11,7 +11,7 @@ async fn main {
         session.expect_within(b"Name? ", timeout_ms=1000)
         session.send_line(b"MoonBit")
         session.expect_within(b"Hello, MoonBit!", timeout_ms=1000)
-        assert_eq(pty.wait(), 0)
+        session.assert_exit()
       },
     )
   })

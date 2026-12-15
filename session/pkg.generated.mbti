@@ -8,6 +8,10 @@ import {
 // Values
 
 // Errors
+pub(all) suberror ExitError {
+  UnexpectedExit(expected~ : Int32, actual~ : Int32)
+}
+
 pub(all) suberror ExpectTimeout {
   DeadlineExceeded(Int32)
   InvalidDeadline(Int32)
@@ -22,6 +26,7 @@ pub struct Session {
   terminal : @pty.Pty
   mut unread : Bytes
 }
+pub async fn Session::assert_exit(Self, expected? : Int32) -> Unit
 pub async fn Session::expect(Self, Bytes, limit? : Int32) -> Unit
 pub async fn Session::expect_within(Self, Bytes, timeout_ms~ : Int32, limit? : Int32) -> Unit
 pub fn Session::new(@pty.Pty) -> Self
