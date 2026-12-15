@@ -9,4 +9,5 @@ supported_targets = "native"
 import {
   "moonbit-community/pty",
   "moonbitlang/async",
+  "Yjh4899/mooninteract" @prompt,
 } for "test"
