@@ -33,3 +33,26 @@ async test "consume final output before EOF and preserve child failure status" {
     })
   })
 }
+
+///|
+async test "quiet child times out and the session can start a new exchange" {
+  @async.with_timeout(5000, async fn() {
+    @pty.with_pty(
+      "/bin/sh",
+      [
+        "-c", "printf 'ready'; IFS= read -r line; printf 'complete:%s' \"$line\"",
+      ],
+      async fn(pty) {
+        let session = @session.Session::new(pty)
+        session.expect(b"ready")
+        let timeout = Ok(session.expect_within(b"absent", timeout_ms=50)) catch {
+          e => Err(e)
+        }
+        assert_true(timeout is Err(@session.DeadlineExceeded(50)))
+        session.send_line(b"resume")
+        session.expect(b"complete:resume")
+        session.assert_exit()
+      },
+    )
+  })
+}
