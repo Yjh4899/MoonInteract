@@ -1,0 +1,6 @@
+import {
+  "Yjh4899/mooninteract" @prompt,
+  "moonbit-community/pty",
+}
+
+supported_targets = "native"

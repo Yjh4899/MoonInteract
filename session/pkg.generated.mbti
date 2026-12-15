@@ -1,0 +1,22 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Yjh4899/mooninteract/session"
+
+import {
+  "moonbit-community/pty",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Session {
+  terminal : @pty.Pty
+  mut unread : Bytes
+}
+pub async fn Session::expect(Self, Bytes, limit? : Int32) -> Unit
+pub fn Session::new(@pty.Pty) -> Self
+
+// Type aliases
+
+// Traits
