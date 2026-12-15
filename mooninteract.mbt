@@ -6,12 +6,14 @@ pub(all) suberror PromptError {
 }
 
 ///|
-/// Accumulates terminal bytes for one fixed prompt with a bounded buffer.
+/// Tracks exact byte matches across reads with a fixed input budget.
 pub struct PromptBuffer {
   needle : Bytes
+  fallback : Array[Int32]
   limit : Int32
-  bytes : Array[Byte]
-  mut checked : Int32
+  mut seen : Int32
+  mut matched : Int32
+  mut first_end : Int32?
 }
 
 ///|
@@ -25,33 +27,44 @@ pub fn PromptBuffer::new(
   if limit < needle.length() {
     raise BufferLimit
   }
-  { needle, limit, bytes: [], checked: 0, }
+  let fallback = Array::make(needle.length(), 0)
+  let mut prefix = 0
+  for i in 1..<needle.length() {
+    while prefix > 0 && needle[prefix] != needle[i] {
+      prefix = fallback[prefix - 1]
+    }
+    if needle[prefix] == needle[i] {
+      prefix += 1
+    }
+    fallback[i] = prefix
+  }
+  { needle, fallback, limit, seen: 0, matched: 0, first_end: None, }
 }
 
 ///|
-/// Return the end offset of the first match in the accumulated output.
+/// Return the exclusive offset of the first complete match. After a match,
+/// callers start a new buffer for the next prompt.
 pub fn PromptBuffer::feed(
   self : PromptBuffer,
   chunk : Bytes,
 ) -> Int32? raise PromptError {
-  if chunk.length() > self.limit - self.bytes.length() {
-    raise BufferLimit
+  if self.first_end is Some(_) {
+    return self.first_end
   }
   for byte in chunk {
-    self.bytes.push(byte)
-  }
-  while self.checked <= self.bytes.length() - self.needle.length() {
-    let start = self.checked
-    self.checked += 1
-    let mut matched = true
-    for i in 0..<self.needle.length() {
-      if self.bytes[start + i] != self.needle[i] {
-        matched = false
-        break
-      }
+    if self.seen == self.limit {
+      raise BufferLimit
     }
-    if matched {
-      return Some(start + self.needle.length())
+    self.seen += 1
+    while self.matched > 0 && self.needle[self.matched] != byte {
+      self.matched = self.fallback[self.matched - 1]
+    }
+    if self.needle[self.matched] == byte {
+      self.matched += 1
+    }
+    if self.matched == self.needle.length() {
+      self.first_end = Some(self.seen)
+      return self.first_end
     }
   }
   None
