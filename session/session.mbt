@@ -62,3 +62,19 @@ pub async fn Session::expect_within(
     error=DeadlineExceeded(timeout_ms),
   )
 }
+
+///|
+pub(all) suberror InputError {
+  EmbeddedLineEnding
+}
+
+///|
+/// Send a single line to the child, including the terminating newline.
+pub async fn Session::send_line(self : Session, input : Bytes) -> Unit {
+  for byte in input {
+    if byte == b'\n' || byte == b'\r' {
+      raise EmbeddedLineEnding
+    }
+  }
+  self.terminal.write(input + b"\n")
+}

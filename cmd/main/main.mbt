@@ -9,7 +9,7 @@ async fn main {
       async fn(pty) {
         let session = @session.Session::new(pty)
         session.expect_within(b"Name? ", timeout_ms=1000)
-        pty.write(b"MoonBit\n")
+        session.send_line(b"MoonBit")
         session.expect_within(b"Hello, MoonBit!", timeout_ms=1000)
         assert_eq(pty.wait(), 0)
       },

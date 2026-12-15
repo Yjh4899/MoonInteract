@@ -13,6 +13,10 @@ pub(all) suberror ExpectTimeout {
   InvalidDeadline(Int32)
 }
 
+pub(all) suberror InputError {
+  EmbeddedLineEnding
+}
+
 // Types and methods
 pub struct Session {
   terminal : @pty.Pty
@@ -21,6 +25,7 @@ pub struct Session {
 pub async fn Session::expect(Self, Bytes, limit? : Int32) -> Unit
 pub async fn Session::expect_within(Self, Bytes, timeout_ms~ : Int32, limit? : Int32) -> Unit
 pub fn Session::new(@pty.Pty) -> Self
+pub async fn Session::send_line(Self, Bytes) -> Unit
 
 // Type aliases
 
