@@ -5,3 +5,8 @@ import {
 }
 
 supported_targets = "native"
+
+import {
+  "moonbit-community/pty",
+  "moonbitlang/async",
+} for "test"
