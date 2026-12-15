@@ -38,3 +38,27 @@ pub async fn Session::expect(
     }
   }
 }
+
+///|
+pub(all) suberror ExpectTimeout {
+  DeadlineExceeded(Int32)
+  InvalidDeadline(Int32)
+}
+
+///|
+/// Set one deadline for the whole wait, including successful partial reads.
+pub async fn Session::expect_within(
+  self : Session,
+  needle : Bytes,
+  timeout_ms~ : Int32,
+  limit~ : Int32 = 4096,
+) -> Unit {
+  if timeout_ms <= 0 {
+    raise InvalidDeadline(timeout_ms)
+  }
+  @async.with_timeout(
+    timeout_ms,
+    async fn() { self.expect(needle, limit~) },
+    error=DeadlineExceeded(timeout_ms),
+  )
+}

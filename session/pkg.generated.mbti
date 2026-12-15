@@ -8,6 +8,10 @@ import {
 // Values
 
 // Errors
+pub(all) suberror ExpectTimeout {
+  DeadlineExceeded(Int32)
+  InvalidDeadline(Int32)
+}
 
 // Types and methods
 pub struct Session {
@@ -15,6 +19,7 @@ pub struct Session {
   mut unread : Bytes
 }
 pub async fn Session::expect(Self, Bytes, limit? : Int32) -> Unit
+pub async fn Session::expect_within(Self, Bytes, timeout_ms~ : Int32, limit? : Int32) -> Unit
 pub fn Session::new(@pty.Pty) -> Self
 
 // Type aliases
