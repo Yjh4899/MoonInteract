@@ -21,3 +21,27 @@ test "buffer rejects overflow" {
     is Err(@mooninteract.BufferLimit),
   )
 }
+
+///|
+test "exact byte matching is independent of every two-way split" {
+  let output = b"aaabaaab\x00\xe4\xb8\xad!"
+  for split in 0..<=output.length() {
+    let buffer = @mooninteract.PromptBuffer::new(
+      b"ab\x00\xe4\xb8\xad",
+      limit=output.length(),
+    )
+    let first = buffer.feed(output[:split].to_owned())
+    let result = match first {
+      Some(_) => first
+      None => buffer.feed(output[split:].to_owned())
+    }
+    assert_eq(result, Some(12))
+  }
+}
+
+///|
+test "match at the exact budget survives trailing bytes in a read" {
+  let buffer = @mooninteract.PromptBuffer::new(b"?", limit=3)
+  assert_eq(buffer.feed(b"ab?another prompt"), Some(3))
+  assert_eq(buffer.feed(b""), Some(3))
+}
