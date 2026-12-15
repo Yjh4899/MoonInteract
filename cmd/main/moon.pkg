@@ -1,0 +1,9 @@
+import {
+  "Yjh4899/mooninteract",
+  "moonbit-community/pty",
+  "moonbitlang/async",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"

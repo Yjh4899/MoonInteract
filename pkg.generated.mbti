@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Yjh4899/mooninteract"
+
+// Values
+
+// Errors
+pub(all) suberror PromptError {
+  EmptyPrompt
+  BufferLimit
+  UnexpectedEof
+}
+
+// Types and methods
+pub struct PromptBuffer {
+  needle : Bytes
+  limit : Int32
+  bytes : Array[Byte]
+  mut checked : Int32
+}
+pub fn PromptBuffer::feed(Self, Bytes) -> Int32? raise PromptError
+pub fn PromptBuffer::new(Bytes, limit~ : Int32) -> Self raise PromptError
+
+// Type aliases
+
+// Traits

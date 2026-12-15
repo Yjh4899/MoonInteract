@@ -1,0 +1,20 @@
+name: Initial review checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - run: moon version --all
+      - run: moon update
+      - run: moon check --target native --deny-warn
+      - run: moon build --target native
+      - run: moon test --target native
+      - run: moon run --target native cmd/main
+      - run: |
+          moon fmt
+          git diff --exit-code
