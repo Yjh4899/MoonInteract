@@ -301,4 +301,52 @@ with tempfile.TemporaryDirectory() as directory:
     assert report["kind"] == "timeout" and report["step"] == 1, report
     assert "\x1b[32m" in report["output_tail"], report
 
-print("CLI scenarios, styled prompts, captures, JUnit reports, deadlines and PTY cleanup verified")
+example_environment = {**os.environ, "MOONINTERACT_TEST_INPUT": "demo-fixture"}
+assert invoke(["run", "examples/private-input.json"], 0, env=example_environment)["ok"]
+
+with tempfile.TemporaryDirectory() as directory:
+    root = pathlib.Path(directory)
+    scenario_path = root / "private.json"
+    junit_path = root / "private.xml"
+    sentinel = root / "launched"
+    source_name = "MOONINTERACT_PRIVATE_FIXTURE"
+    sample = "fixture-value-not-for-reports"
+    no_value = {name: value for name, value in os.environ.items() if name != source_name}
+    config = {
+        "program": "/bin/sh",
+        "args": [
+            "-c",
+            'printf launched > "$1"; test -z "$MOONINTERACT_PRIVATE_FIXTURE" || exit 9; '
+            'printf "Input? "; IFS= read -r answer; printf "echo %s" "$answer"; exit 7',
+            "fixture",
+            str(sentinel),
+        ],
+        "steps": [
+            {"op": "expect", "text": "Input? "},
+            {"op": "send", "from_env": source_name},
+            {"op": "exit", "code": 0},
+        ],
+    }
+    scenario_path.write_text(json.dumps(config), encoding="utf-8")
+    assert invoke(["check", str(scenario_path)], 0, env=no_value)["ok"]
+    missing = invoke(["run", str(scenario_path)], 2, env=no_value)
+    assert missing["kind"] == "configuration" and missing["detail"].startswith("Step 2:"), missing
+    assert not sentinel.exists(), "missing input must fail before process startup"
+    malformed = invoke(["run", str(scenario_path)], 2, env={**no_value, source_name: sample + "\n"})
+    assert malformed["kind"] == "configuration" and sample not in json.dumps(malformed)
+    assert not sentinel.exists(), "invalid input must fail before process startup"
+    report = invoke(
+        ["suite", "--junit", str(junit_path), str(scenario_path)], 1,
+        env={**no_value, source_name: sample},
+    )
+    assert sentinel.exists(), "valid input must run the scenario"
+    failure = report["cases"][0]["report"]
+    assert failure["kind"] == "exit" and failure["detail"] == "Expected 0, got 7", failure
+    assert failure["output_tail"] is None and sample not in json.dumps(report), report
+    assert sample not in junit_path.read_text(encoding="utf-8")
+
+    conflict = {**config, "env": {source_name: "conflict"}}
+    scenario_path.write_text(json.dumps(conflict), encoding="utf-8")
+    assert invoke(["check", str(scenario_path)], 2, env=no_value)["kind"] == "configuration"
+
+print("CLI scenarios, private terminal input, styled prompts, JUnit reports and PTY cleanup verified")

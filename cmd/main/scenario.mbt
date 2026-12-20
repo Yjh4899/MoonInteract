@@ -16,6 +16,7 @@ enum Step {
   Wait(Array[Choice])
   Send(Bytes)
   SendCapture(String)
+  SendEnvironment(String)
   Exit(Int32, Int32)
 }
 
@@ -70,12 +71,29 @@ fn parse_step(value : Json) -> Step raise {
       0 &&
       choices.length() <= 32 =>
       Wait(choices.map(choice => parse_choice(choice)))
-    { "op": String("send"), "text": String(text), "from"? : None, .. } =>
-      Send(parse_line(text))
-    { "op": String("send"), "from": String(name), "text"? : None, .. } =>
-      SendCapture(check_capture_name(name))
+    {
+      "op": String("send"),
+      "text": String(text),
+      "from"? : None,
+      "from_env"? : None,
+      ..
+    } => Send(parse_line(text))
+    {
+      "op": String("send"),
+      "from": String(name),
+      "text"? : None,
+      "from_env"? : None,
+      ..
+    } => SendCapture(check_capture_name(name))
+    {
+      "op": String("send"),
+      "from_env": String(name),
+      "text"? : None,
+      "from"? : None,
+      ..
+    } => SendEnvironment(check_input_env_name(name))
     { "op": String("send"), .. } =>
-      raise Invalid("send requires exactly one text or from string")
+      raise Invalid("send requires exactly one text, from, or from_env string")
     {
       "op": String("exit"),
       "code": Number(code, ..),
@@ -143,11 +161,13 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
     }
   }
   validate_capture_flow(steps[:])
+  let extra_env = read_environment(extra_env)
+  check_input_env_conflicts(steps[:], extra_env)
   {
     program,
     args,
     cwd: read_cwd(cwd, scenario_path),
-    extra_env: read_environment(extra_env),
+    extra_env,
     inherit_env: read_boolean(inherit_env, "inherit_env", true),
     strip_sgr: read_boolean(strip_sgr, "strip_sgr", false),
     steps,

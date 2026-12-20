@@ -6,7 +6,7 @@ suberror ScenarioFailed {
 }
 
 ///|
-async fn run_scenario(scenario : Scenario) -> Unit {
+async fn run_scenario(scenario : Scenario, inputs : PreparedInputs) -> Unit {
   @async.with_timeout(
     scenario.timeout_ms,
     async fn() {
@@ -14,8 +14,8 @@ async fn run_scenario(scenario : Scenario) -> Unit {
         scenario.program,
         scenario.args[:],
         cwd?=scenario.cwd.map(dir => dir[:]),
-        extra_env=scenario.extra_env,
-        inherit_env=scenario.inherit_env,
+        extra_env=inputs.child_env,
+        inherit_env=inputs.inherit_env,
         async fn(pty) {
           let session = @session.Session::new(pty)
           let captured : Map[String, Bytes] = Map([])
@@ -46,6 +46,7 @@ async fn run_scenario(scenario : Scenario) -> Unit {
                 }
                 Send(line) => session.send_line(line)
                 SendCapture(name) => session.send_line(captured[name])
+                SendEnvironment(name) => session.send_line(inputs.lines[name])
                 Exit(code, limit) =>
                   session.finish(expected=code, output_limit=limit)
               }
@@ -61,7 +62,11 @@ async fn run_scenario(scenario : Scenario) -> Unit {
 }
 
 ///|
-fn failure(error : Error, include_tail : Bool) -> Json {
+fn failure(
+  error : Error,
+  include_tail : Bool,
+  private_input~ : Bool = false,
+) -> Json {
   let (step, expected, reason) = match error {
     StepFailed(index, expected, reason) => (Some(index), expected, reason)
     _ => (None, [], error)
@@ -82,6 +87,8 @@ fn failure(error : Error, include_tail : Bool) -> Json {
     ScenarioTimedOut(ms) =>
       ("scenario_timeout", "Scenario exceeded \{ms} ms", None)
     Invalid(message) => ("configuration", message, None)
+    _ if private_input =>
+      ("error", "Scenario failed while using private terminal input", None)
     _ => ("error", "\{reason}", None)
   }
   let text = if include_tail {
@@ -116,8 +123,16 @@ async fn evaluate_file(
     error => return (2, failure(Invalid("\{error}"), false))
   }
   if run {
-    run_scenario(scenario) catch {
-      error => return (1, failure(error, include_tail))
+    let inputs = prepare_inputs(scenario) catch {
+      error => return (2, failure(error, false))
+    }
+    let private_input = inputs.lines.length() > 0
+    run_scenario(scenario, inputs) catch {
+      error =>
+        return (
+          1,
+          failure(error, include_tail && !private_input, private_input~),
+        )
     }
   }
   (0, { "ok": true, "steps": scenario.steps.length() })

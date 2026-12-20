@@ -1,0 +1,25 @@
+{
+  "program": "/bin/sh",
+  "args": [
+    "-c",
+    "test -z \"$MOONINTERACT_TEST_INPUT\" || exit 2; printf \"Input? \"; IFS= read -r value; test \"$value\" = demo-fixture || exit 3; printf \"accepted\\n\""
+  ],
+  "steps": [
+    {
+      "op": "expect",
+      "text": "Input? "
+    },
+    {
+      "op": "send",
+      "from_env": "MOONINTERACT_TEST_INPUT"
+    },
+    {
+      "op": "expect",
+      "text": "accepted"
+    },
+    {
+      "op": "exit",
+      "code": 0
+    }
+  ]
+}

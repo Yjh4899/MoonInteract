@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9
+
+- Send private input from a named environment variable without storing its value in scenario files.
+- Validate the input before starting a child and remove the variable from the child environment.
+- Suppress terminal output tails in JSON and JUnit reports for scenarios that use private input.
+
 ## 0.1.8
 
 - Optionally ignore ANSI SGR styling when matching exact prompts or byte regexes.

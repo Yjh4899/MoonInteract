@@ -19,7 +19,7 @@ python3 scripts/check_cli.py
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.8` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.9` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 
@@ -63,6 +63,16 @@ moon run --target native cmd/main -- suite examples/setup.json examples/retry.js
 ### 匹配带颜色的提示
 
 把场景的 strip_sgr 设为 true，即可在精确和正则匹配时忽略 ANSI SGR 颜色与样式码。它可处理跨多次读取的 SGR，支持带颜色片段的提示和正则捕获。默认仍按原始字节匹配。终端移动光标、清屏等其他控制序列仍参与匹配，诊断保持原始输入。真实示例见 examples/styled.json。
+
+### 从环境变量发送私有输入
+
+在 send 步骤指定 from_env，场景文件只保存变量名。check 验证配置，无需设置该变量。run 和 suite 会在启动被测程序前读取变量并检查它是否为不含 ASCII 控制字符、最多 4095 字节的单行输入。
+
+~~~sh
+MOONINTERACT_TEST_INPUT=demo-fixture moon run --target native cmd/main -- run examples/private-input.json
+~~~
+
+使用 from_env 的变量只作为终端输入传递。即使场景继承父进程环境，CLI 也会在启动子进程时移除这些变量。凡是使用 from_env 的场景，JSON 和 JUnit 都自动省略终端输出尾部，即使终端回显了输入。请使用受信任的测试程序，并通过 CI 的秘密变量功能注入实际值。
 
 ## 会话语义
 

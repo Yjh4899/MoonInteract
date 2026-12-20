@@ -11,6 +11,8 @@ type ScenarioFailed
 // Types and methods
 type Choice
 
+type PreparedInputs
+
 type Scenario
 
 type Step
