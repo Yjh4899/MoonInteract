@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+
+- Save numbered regex captures under scenario variables and send them back in later steps.
+- Check that variables have been assigned on every possible path before running a scenario.
+- Validate capture replay, missing groups, and branch-dependent declarations in Linux CI.
+
 ## 0.1.6
 
 - Configure child working directories relative to the input scenario file.

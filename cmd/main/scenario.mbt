@@ -8,12 +8,14 @@ struct Choice {
   pattern : @prompt.Pattern
   description : String
   reply : Bytes?
+  captures : Map[String, Int32]
 }
 
 ///|
 enum Step {
   Wait(Array[Choice])
   Send(Bytes)
+  SendCapture(String)
   Exit(Int32, Int32)
 }
 
@@ -44,7 +46,11 @@ fn parse_choice(value : Json) -> Choice raise {
     { "reply"? : None, .. } => None
     _ => raise Invalid("reply must be a string")
   }
-  { pattern, description, reply, }
+  let captures = match value {
+    { "capture"? : declaration, .. } => parse_captures(pattern, declaration)
+    _ => abort("unreachable choice shape")
+  }
+  { pattern, description, reply, captures, }
 }
 
 ///|
@@ -63,7 +69,12 @@ fn parse_step(value : Json) -> Step raise {
       0 &&
       choices.length() <= 32 =>
       Wait(choices.map(choice => parse_choice(choice)))
-    { "op": String("send"), "text": String(text), .. } => Send(parse_line(text))
+    { "op": String("send"), "text": String(text), "from"? : None, .. } =>
+      Send(parse_line(text))
+    { "op": String("send"), "from": String(name), "text"? : None, .. } =>
+      SendCapture(check_capture_name(name))
+    { "op": String("send"), .. } =>
+      raise Invalid("send requires exactly one text or from string")
     {
       "op": String("exit"),
       "code": Number(code, ..),
@@ -129,6 +140,7 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
       raise Invalid("The scenario must have exactly one exit step, at the end")
     }
   }
+  validate_capture_flow(steps[:])
   {
     program,
     args,

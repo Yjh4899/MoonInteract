@@ -26,21 +26,21 @@ python3 scripts/check_cli.py
 
 将表中的参数接在 `moon run --target native cmd/main --` 后面。加上 `--no-output-tail` 时，失败报告的 `output_tail` 为 `null`。
 
-## 一次运行四个验收场景
+## 一次运行五个验收场景
 
 ~~~
-moon run --target native cmd/main -- suite examples/setup.json examples/retry.json examples/sqlite.json examples/workdir.json
+moon run --target native cmd/main -- suite examples/setup.json examples/retry.json examples/sqlite.json examples/workdir.json examples/capture.json
 ~~~
 
-应返回退出码 0，JSON 中 passed 为 4，failed 和 invalid 为 0。cases 顺序与输入路径一致。加入 examples/timeout.json 后，退出码应为 1，报告仍会包含其余场景的执行结果。输入无法读取或解析的文件时，报告在 invalid 中计数，命令退出码为 2。
+应返回退出码 0，JSON 中 passed 为 5，failed 和 invalid 为 0。cases 顺序与输入路径一致。加入 examples/timeout.json 后，退出码应为 1，报告仍会包含其余场景的执行结果。输入无法读取或解析的文件时，报告在 invalid 中计数，命令退出码为 2。
 
 需要 CI 报告时，运行下方命令。输出文件使用新路径。GitHub Actions 每次成功跑完验收场景后也会提供 mooninteract-junit 工件。
 
 ~~~
-moon run --target native cmd/main -- suite --junit mooninteract-junit.xml examples/setup.json examples/retry.json examples/sqlite.json examples/workdir.json
+moon run --target native cmd/main -- suite --junit mooninteract-junit.xml examples/setup.json examples/retry.json examples/sqlite.json examples/workdir.json examples/capture.json
 ~~~
 
-XML 的 tests、failures 和 errors 应分别为 4、0、0。把超时场景和不存在的文件加入列表后，应分别出现 failure 和 error。批量报告保留 JSON 中的失败详情。
+XML 的 tests、failures 和 errors 应分别为 5、0、0。把超时场景和不存在的文件加入列表后，应分别出现 failure 和 error。批量报告保留 JSON 中的失败详情。
 
 ## 异常与边界
 
@@ -53,3 +53,5 @@ XML 的 tests、failures 和 errors 应分别为 4、0、0。把超时场景和�
 - 退出阶段先排空有界的终端输出，再校验退出码。端到端测试让子进程输出超过 256 KiB，核对正常退出、退出码不符、超限和隐藏输出尾部四种结果。
 
 - 工作目录场景读取相对场景文件的测试夹具。临时目录集成测试核对文件写入位置、显式变量覆盖父进程值、启用与关闭继承的行为，以及畸形配置的诊断。
+
+- 捕获场景读取程序运行时生成的编号，再原样发送该编号。预检拒绝只在部分候选中定义的变量。Linux CI 还用 Pexpect 独立执行相同场景。

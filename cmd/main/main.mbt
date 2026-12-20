@@ -2,6 +2,7 @@
 suberror ScenarioFailed {
   StepFailed(Int32, Array[String], Error)
   ScenarioTimedOut(Int32)
+  CaptureUnavailable(String, Int32)
 }
 
 ///|
@@ -17,6 +18,7 @@ async fn run_scenario(scenario : Scenario) -> Unit {
         inherit_env=scenario.inherit_env,
         async fn(pty) {
           let session = @session.Session::new(pty)
+          let captured : Map[String, Bytes] = Map([])
           for i, step in scenario.steps {
             let expected = match step {
               Wait(choices) => choices.map(choice => choice.description)
@@ -30,11 +32,19 @@ async fn run_scenario(scenario : Scenario) -> Unit {
                     patterns[:],
                     timeout_ms=scenario.step_timeout_ms,
                   )
-                  if choices[found.index].reply is Some(reply) {
+                  let choice = choices[found.index]
+                  for name, index in choice.captures {
+                    match found.groups[index - 1] {
+                      Some(value) => captured[name] = value
+                      None => raise CaptureUnavailable(name, index)
+                    }
+                  }
+                  if choice.reply is Some(reply) {
                     session.send_line(reply)
                   }
                 }
                 Send(line) => session.send_line(line)
+                SendCapture(name) => session.send_line(captured[name])
                 Exit(code, limit) =>
                   session.finish(expected=code, output_limit=limit)
               }
@@ -66,6 +76,8 @@ fn failure(error : Error, include_tail : Bool) -> Json {
       ("exit", "Expected \{expected}, got \{actual}", Some(tail))
     @session.ExitOutputLimit(limit, tail) =>
       ("exit_output_limit", "Exit output exceeded \{limit} bytes", Some(tail))
+    CaptureUnavailable(name, index) =>
+      ("capture", "Capture \{name} did not produce group \{index}", None)
     ScenarioTimedOut(ms) =>
       ("scenario_timeout", "Scenario exceeded \{ms} ms", None)
     Invalid(message) => ("configuration", message, None)

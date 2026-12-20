@@ -1,0 +1,38 @@
+{
+  "program": "/bin/sh",
+  "args": [
+    "-c",
+    "printf \"Job ID: %s;\\n\" \"$$\"; IFS= read -r confirmation; test \"$confirmation\" = \"$$\" && printf \"confirmed\\n\""
+  ],
+  "steps": [
+    {
+      "op": "expect_any",
+      "choices": [
+        {
+          "regex": "Job ID: ([0-9]+);",
+          "capture": {
+            "job": 1
+          }
+        },
+        {
+          "regex": "Task ID: ([0-9]+);",
+          "capture": {
+            "job": 1
+          }
+        }
+      ]
+    },
+    {
+      "op": "send",
+      "from": "job"
+    },
+    {
+      "op": "expect",
+      "text": "confirmed"
+    },
+    {
+      "op": "exit",
+      "code": 0
+    }
+  ]
+}

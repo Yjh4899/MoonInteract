@@ -247,4 +247,42 @@ print('written')
         config_path.write_text(json.dumps(invalid), encoding="utf-8")
         assert run(config_path, 2, command="check")["kind"] == "configuration"
 
-print("CLI scenarios, JUnit reports, working directories, environments, deadlines and PTY cleanup verified")
+assert run("examples/capture.json", 0) == {"ok": True, "steps": 4}
+assert run("examples/capture.json", 0, command="check") == {"ok": True, "steps": 4}
+
+with tempfile.TemporaryDirectory() as directory:
+    case = pathlib.Path(directory) / "capture.json"
+    config = {
+        "program": "/bin/sh",
+        "args": ["-c", "printf 'Task ID: 23;'"],
+        "steps": [
+            {"op": "expect", "regex": "Task ID: ([0-9]+);", "capture": {"job": 2}},
+            {"op": "send", "from": "job"},
+            {"op": "exit", "code": 0},
+        ],
+    }
+    case.write_text(json.dumps(config), encoding="utf-8")
+    report = run(case, 1, "--no-output-tail")
+    assert report["kind"] == "capture" and report["step"] == 1, report
+    assert "job" in report["detail"] and "23" not in report["detail"], report
+
+    invalid_steps = [
+        [{"op": "send", "from": "job"}],
+        [
+            {"op": "expect_any", "choices": [
+                {"regex": "Task ID: ([0-9]+);", "capture": {"job": 1}},
+                {"text": "ready"},
+            ]},
+            {"op": "send", "from": "job"},
+        ],
+        [{"op": "expect", "text": "ready", "capture": {"job": 1}}],
+        [{"op": "expect", "regex": "(ready)", "capture": {"job": 17}}],
+        [{"op": "send", "text": "literal", "from": "job"}],
+    ]
+    for steps in invalid_steps:
+        config["steps"] = [*steps, {"op": "exit", "code": 0}]
+        case.write_text(json.dumps(config), encoding="utf-8")
+        report = run(case, 2, command="check")
+        assert report["kind"] == "configuration", report
+
+print("CLI scenarios, captures, JUnit reports, working directories, environments, deadlines and PTY cleanup verified")

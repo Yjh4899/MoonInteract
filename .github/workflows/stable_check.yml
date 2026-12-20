@@ -21,7 +21,7 @@ jobs:
           /tmp/mooninteract-reference/bin/python scripts/check_reference.py
           python3 scripts/check_cli.py
       - name: Generate acceptance JUnit report
-        run: moon run --target native cmd/main -- suite --junit mooninteract-junit.xml examples/setup.json examples/retry.json examples/sqlite.json examples/workdir.json
+        run: moon run --target native cmd/main -- suite --junit mooninteract-junit.xml examples/setup.json examples/retry.json examples/sqlite.json examples/workdir.json examples/capture.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: mooninteract-junit
