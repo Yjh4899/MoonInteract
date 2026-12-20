@@ -19,7 +19,7 @@ python3 scripts/check_cli.py
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.11` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.12` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 
@@ -34,6 +34,8 @@ moon run --target native cmd/main -- suite examples/setup.json examples/retry.js
 需要导入 CI 测试结果界面时，在文件列表前加 --junit REPORT.xml。退出码 1 的场景记为 failure，无效文件记为 error。JSON 仍写到标准输出。报告路径必须是新文件，写入失败时 JSON 带有 report_error，进程退出 2。--no-output-tail 同时作用于 JSON 和 XML。
 
 ## 场景格式
+
+[场景 JSON Schema](schema/scenario.schema.json) 可供编辑器补全和校验字段。场景文件使用 UTF-8，最大 1 MiB。提交前可运行 check，进一步检查步骤顺序、正则编译和捕获变量的使用。
 
 场景包含 `program`、`args` 和 `steps`。项目直接启动指定程序并传递参数。请仅运行自己信任的场景文件。
 

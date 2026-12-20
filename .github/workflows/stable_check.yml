@@ -17,9 +17,10 @@ jobs:
       - run: |
           command -v sqlite3 || (sudo apt-get update && sudo apt-get install -y sqlite3)
           python3 -m venv /tmp/mooninteract-reference
-          /tmp/mooninteract-reference/bin/pip install pexpect==4.9.0
+          /tmp/mooninteract-reference/bin/pip install pexpect==4.9.0 jsonschema==4.25.1
           /tmp/mooninteract-reference/bin/python scripts/check_reference.py
           python3 scripts/check_cli.py
+          /tmp/mooninteract-reference/bin/python scripts/check_schema.py
       - name: Generate acceptance JUnit report
         env:
           MOONINTERACT_TEST_INPUT: demo-fixture

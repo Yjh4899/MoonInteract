@@ -119,7 +119,7 @@ async fn evaluate_file(
   run~ : Bool,
   include_tail~ : Bool,
 ) -> (Int32, Json) {
-  let scenario = parse_scenario(@fs.read_file(path).text(), path) catch {
+  let scenario = parse_scenario(read_scenario_file(path), path) catch {
     Invalid(_) as error => return (2, failure(error, false))
     error => return (2, failure(Invalid("\{error}"), false))
   }

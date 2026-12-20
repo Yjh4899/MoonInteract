@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12
+
+- Publish an editor-ready JSON Schema for the scenario format.
+- Compare structural validation with CLI preflight across shipped examples and malformed inputs.
+- Bound scenario reads to 1 MiB and return clear configuration errors for invalid UTF-8.
+
 ## 0.1.11
 
 - Allow per-step prompt deadlines and raw byte scan limits in expect and expect_any.

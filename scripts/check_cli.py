@@ -391,4 +391,18 @@ with tempfile.TemporaryDirectory() as directory:
     assert deadline["detail"] == "Prompt wait exceeded 200 ms", deadline
     assert "tick" in deadline["output_tail"], deadline
 
-print("CLI scenarios, step budgets, deadlines, private input, JUnit reports and PTY cleanup verified")
+with tempfile.TemporaryDirectory() as directory:
+    bounded = pathlib.Path(directory) / "bounded.json"
+    config = b'{"program":"/bin/true","args":[],"steps":[{"op":"exit","code":0}]}'
+    capacity = 1048576
+    padded = config + b" " * (capacity - len(config))
+    bounded.write_bytes(padded)
+    assert run(bounded, 0, command="check")["ok"]
+    bounded.write_bytes(padded + b" ")
+    oversized = run(bounded, 2, command="check")
+    assert oversized["detail"] == "Scenario files must be at most 1048576 bytes", oversized
+    bounded.write_bytes(config + b"\xff")
+    malformed = run(bounded, 2, command="check")
+    assert malformed["detail"] == "Scenario files must be valid UTF-8", malformed
+
+print("CLI scenarios, bounded config reads, deadlines, JUnit reports and PTY cleanup verified")

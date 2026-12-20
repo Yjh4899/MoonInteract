@@ -1,4 +1,5 @@
 {
+  "$schema": "../schema/scenario.schema.json",
   "program": "/bin/sh",
   "args": ["-c", "printf 'Name? '; IFS= read -r name; printf 'Template (cli/web)? '; IFS= read -r template; printf 'Created %s using %s\\n' \"$name\" \"$template\"; test \"$name:$template\" = demo:cli"],
   "step_timeout_ms": 2000,

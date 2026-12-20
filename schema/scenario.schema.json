@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Yjh4899/MoonInteract/main/schema/scenario.schema.json",
+  "title": "MoonInteract scenario",
+  "description": "Structural schema for a Linux PTY test scenario. Use mooninteract check to verify step order, regex compilation and capture flow.",
+  "type": "object",
+  "required": [
+    "program",
+    "args",
+    "steps"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "program": {
+      "$ref": "#/$defs/nonemptySystemText"
+    },
+    "args": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/systemText"
+      }
+    },
+    "cwd": {
+      "$ref": "#/$defs/nonemptySystemText"
+    },
+    "env": {
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1,
+        "not": {
+          "pattern": "[=\\u0000]"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/systemText"
+      }
+    },
+    "inherit_env": {
+      "type": "boolean",
+      "default": true
+    },
+    "strip_sgr": {
+      "type": "boolean",
+      "default": false
+    },
+    "step_timeout_ms": {
+      "$ref": "#/$defs/timeout",
+      "default": 1000
+    },
+    "timeout_ms": {
+      "$ref": "#/$defs/timeout",
+      "default": 10000
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/expect"
+          },
+          {
+            "$ref": "#/$defs/expectAny"
+          },
+          {
+            "$ref": "#/$defs/send"
+          },
+          {
+            "$ref": "#/$defs/exit"
+          }
+        ]
+      },
+      "contains": {
+        "$ref": "#/$defs/exit"
+      },
+      "minContains": 1,
+      "maxContains": 1
+    }
+  },
+  "$defs": {
+    "nonemptyText": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nonemptySystemText": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "pattern": "\\u0000"
+      }
+    },
+    "systemText": {
+      "type": "string",
+      "not": {
+        "pattern": "\\u0000"
+      }
+    },
+    "line": {
+      "type": "string",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
+    },
+    "timeout": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600000
+    },
+    "scanLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    },
+    "captureName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "not": {
+        "pattern": "[^A-Za-z0-9_]"
+      }
+    },
+    "envName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "not": {
+        "pattern": "(?:^[0-9]|[^A-Za-z0-9_])"
+      }
+    },
+    "captures": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "$ref": "#/$defs/captureName"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 16
+      }
+    },
+    "choice": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/nonemptyText"
+        },
+        "regex": {
+          "$ref": "#/$defs/nonemptyText"
+        },
+        "reply": {
+          "$ref": "#/$defs/line"
+        },
+        "capture": {
+          "$ref": "#/$defs/captures"
+        }
+      },
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "required": [
+                "text"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "regex"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "capture"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "required": [
+                "regex"
+              ],
+              "not": {
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "timeout_ms"
+                ]
+              },
+              {
+                "required": [
+                  "scan_limit"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "expect": {
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "const": "expect"
+        },
+        "text": {
+          "$ref": "#/$defs/nonemptyText"
+        },
+        "regex": {
+          "$ref": "#/$defs/nonemptyText"
+        },
+        "reply": {
+          "$ref": "#/$defs/line"
+        },
+        "capture": {
+          "$ref": "#/$defs/captures"
+        },
+        "timeout_ms": {
+          "$ref": "#/$defs/timeout"
+        },
+        "scan_limit": {
+          "$ref": "#/$defs/scanLimit"
+        }
+      },
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "required": [
+                "text"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "regex"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "capture"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "required": [
+                "regex"
+              ],
+              "not": {
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "expectAny": {
+      "type": "object",
+      "required": [
+        "op",
+        "choices"
+      ],
+      "properties": {
+        "op": {
+          "const": "expect_any"
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/choice"
+          }
+        },
+        "timeout_ms": {
+          "$ref": "#/$defs/timeout"
+        },
+        "scan_limit": {
+          "$ref": "#/$defs/scanLimit"
+        }
+      }
+    },
+    "send": {
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "const": "send"
+        },
+        "text": {
+          "$ref": "#/$defs/line"
+        },
+        "from": {
+          "$ref": "#/$defs/captureName"
+        },
+        "from_env": {
+          "$ref": "#/$defs/envName"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "from"
+          ]
+        },
+        {
+          "required": [
+            "from_env"
+          ]
+        }
+      ]
+    },
+    "exit": {
+      "type": "object",
+      "required": [
+        "op",
+        "code"
+      ],
+      "properties": {
+        "op": {
+          "const": "exit"
+        },
+        "code": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "output_limit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777216
+        }
+      }
+    }
+  }
+}
