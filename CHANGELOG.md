@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.11
+
+- Allow per-step prompt deadlines and raw byte scan limits in expect and expect_any.
+- Keep the scenario deadline active across all operations and reject budget options on individual choices.
+- Exercise long startup output and sustained unrelated output on real Linux PTYs.
+
 ## 0.1.10
 
 - Add a reproducible benchmark for exact matching, regex captures, and SGR projection.

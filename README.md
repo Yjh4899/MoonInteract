@@ -19,7 +19,7 @@ python3 scripts/check_cli.py
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.10` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.11` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 
@@ -48,6 +48,8 @@ moon run --target native cmd/main -- suite examples/setup.json examples/retry.js
 | `exit` | 用 `code` 断言退出状态。每个场景都以此步骤结束。可用 output_limit 设置读取退出阶段剩余输出的字节上限，默认 1 MiB。 |
 
 `step_timeout_ms` 默认 1000，`timeout_ms` 默认 10000。前者约束单次提示匹配，后者约束整个场景，包括等待进程退出。两类超时在 JSON 中分别标记为 timeout 与 scenario_timeout。端到端检查覆盖初始化向导、错误输入后的重新询问、超时和无效配置。仓库还提供 SQLite Shell 示例，运行前需安装 `sqlite3`。
+
+单个 expect 或 expect_any 步骤可以配置 timeout_ms 和 scan_limit。前者覆盖该步的默认等待时间，后者指定最多扫描多少原始终端字节（默认 4096，范围 1 到 65536）。整场超时仍覆盖全部步骤。expect_any 的限制写在步骤上，所有候选共用。examples/noisy-startup.json 演示如何等到长启动日志后的提示。
 
 ### 在后续步骤使用捕获值
 

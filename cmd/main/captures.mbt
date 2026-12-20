@@ -52,9 +52,9 @@ fn validate_capture_flow(steps : ArrayView[Step]) -> Unit raise ConfigError {
   let assigned : Map[String, Bool] = Map([])
   for i, step in steps {
     match step {
-      Wait(choices) =>
-        for name, _ in choices[0].captures {
-          if choices.all(choice => choice.captures.contains(name)) {
+      Wait(wait) =>
+        for name, _ in wait.choices[0].captures {
+          if wait.choices.all(choice => choice.captures.contains(name)) {
             assigned[name] = true
           }
         }

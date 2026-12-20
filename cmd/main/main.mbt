@@ -21,19 +21,20 @@ async fn run_scenario(scenario : Scenario, inputs : PreparedInputs) -> Unit {
           let captured : Map[String, Bytes] = Map([])
           for i, step in scenario.steps {
             let expected = match step {
-              Wait(choices) => choices.map(choice => choice.description)
+              Wait(wait) => wait.choices.map(choice => choice.description)
               _ => []
             }
             try {
               match step {
-                Wait(choices) => {
-                  let patterns = choices.map(choice => choice.pattern)
+                Wait(wait) => {
+                  let patterns = wait.choices.map(choice => choice.pattern)
                   let found = session.expect_any(
                     patterns[:],
-                    timeout_ms=scenario.step_timeout_ms,
+                    timeout_ms=wait.timeout_ms,
+                    limit=wait.scan_limit,
                     strip_sgr=scenario.strip_sgr,
                   )
-                  let choice = choices[found.index]
+                  let choice = wait.choices[found.index]
                   for name, index in choice.captures {
                     match found.groups[index - 1] {
                       Some(value) => captured[name] = value

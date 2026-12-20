@@ -12,8 +12,15 @@ struct Choice {
 }
 
 ///|
+struct WaitStep {
+  choices : Array[Choice]
+  timeout_ms : Int32
+  scan_limit : Int32
+}
+
+///|
 enum Step {
-  Wait(Array[Choice])
+  Wait(WaitStep)
   Send(Bytes)
   SendCapture(String)
   SendEnvironment(String)
@@ -29,7 +36,6 @@ struct Scenario {
   inherit_env : Bool
   strip_sgr : Bool
   steps : Array[Step]
-  step_timeout_ms : Int32
   timeout_ms : Int32
 }
 
@@ -64,13 +70,26 @@ fn parse_line(line : String) -> Bytes raise {
 }
 
 ///|
-fn parse_step(value : Json) -> Step raise {
+fn parse_step(value : Json, default_timeout : Int32) -> Step raise {
   match value {
-    { "op": String("expect"), .. } => Wait([parse_choice(value)])
+    { "op": String("expect"), .. } =>
+      parse_wait(value, [parse_choice(value)], default_timeout)
     { "op": String("expect_any"), "choices": Array(choices), .. } if choices.length() >
       0 &&
       choices.length() <= 32 =>
-      Wait(choices.map(choice => parse_choice(choice)))
+      parse_wait(
+        value,
+        choices.map(choice => {
+          if choice is { "timeout_ms"? : timeout, "scan_limit"? : limit, .. } &&
+            (timeout is Some(_) || limit is Some(_)) {
+            raise Invalid(
+              "Place timeout_ms and scan_limit on the expect_any step",
+            )
+          }
+          parse_choice(choice)
+        }),
+        default_timeout,
+      )
     {
       "op": String("send"),
       "text": String(text),
@@ -106,13 +125,36 @@ fn parse_step(value : Json) -> Step raise {
 }
 
 ///|
-fn read_timeout(value : Json?, fallback : Int32) -> Int32 raise {
+fn parse_wait(
+  value : Json,
+  choices : Array[Choice],
+  default_timeout : Int32,
+) -> Step raise {
+  guard value is { "timeout_ms"? : timeout, "scan_limit"? : limit, .. } else {
+    raise Invalid("Expected a wait step object")
+  }
+  Wait({
+    choices,
+    timeout_ms: read_positive_int(
+      timeout, default_timeout, 600000, "timeout_ms",
+    ),
+    scan_limit: read_positive_int(limit, 4096, 65536, "scan_limit"),
+  })
+}
+
+///|
+fn read_positive_int(
+  value : Json?,
+  fallback : Int32,
+  maximum : Int32,
+  field : String,
+) -> Int32 raise {
   match value {
     None => fallback
-    Some(Number(n, ..)) if n >= 1.0 &&
-      n <= 600000.0 &&
-      n.to_int().to_double() == n => n.to_int()
-    _ => raise Invalid("Timeouts must be integers between 1 and 600000 ms")
+    Some(Number(number, ..)) if number >= 1.0 &&
+      number <= maximum.to_double() &&
+      number.to_int().to_double() == number => number.to_int()
+    _ => raise Invalid("\{field} must be an integer between 1 and \{maximum}")
   }
 }
 
@@ -147,9 +189,12 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
   if raw_steps.length() == 0 || raw_steps.length() > 256 {
     raise Invalid("Provide between 1 and 256 steps")
   }
+  let default_timeout = read_positive_int(
+    step_timeout, 1000, 600000, "step_timeout_ms",
+  )
   let steps = []
   for i, step in raw_steps {
-    let parsed = parse_step(step) catch {
+    let parsed = parse_step(step, default_timeout) catch {
       Invalid(detail) => raise Invalid("Step \{i + 1}: \{detail}")
       error => raise Invalid("Step \{i + 1}: \{error}")
     }
@@ -171,8 +216,7 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
     inherit_env: read_boolean(inherit_env, "inherit_env", true),
     strip_sgr: read_boolean(strip_sgr, "strip_sgr", false),
     steps,
-    step_timeout_ms: read_timeout(step_timeout, 1000),
-    timeout_ms: read_timeout(timeout, 10000),
+    timeout_ms: read_positive_int(timeout, 10000, 600000, "timeout_ms"),
   }
 }
 

@@ -19,6 +19,8 @@ type Step
 
 type SuiteCase
 
+type WaitStep
+
 // Type aliases
 
 // Traits

@@ -349,4 +349,46 @@ with tempfile.TemporaryDirectory() as directory:
     scenario_path.write_text(json.dumps(conflict), encoding="utf-8")
     assert invoke(["check", str(scenario_path)], 2, env=no_value)["kind"] == "configuration"
 
-print("CLI scenarios, private terminal input, styled prompts, JUnit reports and PTY cleanup verified")
+startup = pathlib.Path("examples/noisy-startup.json")
+assert run(startup, 0) == {"ok": True, "steps": 3}
+with tempfile.TemporaryDirectory() as directory:
+    case = pathlib.Path(directory) / "wait-options.json"
+    config = json.loads(startup.read_text(encoding="utf-8"))
+    config["steps"][0].pop("scan_limit")
+    case.write_text(json.dumps(config), encoding="utf-8")
+    limited = run(case, 1)
+    assert limited["kind"] == "limit" and limited["step"] == 1, limited
+    assert limited["detail"] == "Prompt scan exceeded 4096 bytes", limited
+
+    for options in (
+        {"scan_limit": 65537},
+        {"scan_limit": 0},
+        {"timeout_ms": 0},
+        {"timeout_ms": 1.5},
+        {"choices": [{"text": "Ready?", "scan_limit": 4096}]},
+    ):
+        config["steps"][0] = {"op": "expect_any", "choices": [{"text": "Ready?"}], **options}
+        case.write_text(json.dumps(config), encoding="utf-8")
+        assert run(case, 2, command="check")["detail"].startswith("Step 1:")
+
+    config = {
+        "program": sys.executable,
+        "args": [
+            "-u", "-c",
+            "import time\nprint('ready')\nfor _ in range(80):\n print('tick')\n time.sleep(0.04)",
+        ],
+        "step_timeout_ms": 1500,
+        "timeout_ms": 5000,
+        "steps": [
+            {"op": "expect", "text": "ready"},
+            {"op": "expect", "text": "never printed", "timeout_ms": 200},
+            {"op": "exit", "code": 0},
+        ],
+    }
+    case.write_text(json.dumps(config), encoding="utf-8")
+    deadline = run(case, 1)
+    assert deadline["kind"] == "timeout" and deadline["step"] == 2, deadline
+    assert deadline["detail"] == "Prompt wait exceeded 200 ms", deadline
+    assert "tick" in deadline["output_tail"], deadline
+
+print("CLI scenarios, step budgets, deadlines, private input, JUnit reports and PTY cleanup verified")

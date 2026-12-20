@@ -1,0 +1,35 @@
+{
+  "program": "/bin/sh",
+  "args": [
+    "-c",
+    "sleep 0.25; printf \"%08000d\\n\" 0; printf \"Ready? \"; IFS= read -r value; test \"$value\" = go && printf \"started\\n\""
+  ],
+  "step_timeout_ms": 1000,
+  "timeout_ms": 6000,
+  "steps": [
+    {
+      "op": "expect_any",
+      "choices": [
+        {
+          "text": "Ready? ",
+          "reply": "go"
+        },
+        {
+          "text": "Aborted?",
+          "reply": "stop"
+        }
+      ],
+      "timeout_ms": 3000,
+      "scan_limit": 16384
+    },
+    {
+      "op": "expect",
+      "text": "started",
+      "timeout_ms": 1500
+    },
+    {
+      "op": "exit",
+      "code": 0
+    }
+  ]
+}

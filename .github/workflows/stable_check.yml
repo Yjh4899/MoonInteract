@@ -23,7 +23,7 @@ jobs:
       - name: Generate acceptance JUnit report
         env:
           MOONINTERACT_TEST_INPUT: demo-fixture
-        run: moon run --target native cmd/main -- suite --junit mooninteract-junit.xml examples/setup.json examples/retry.json examples/sqlite.json examples/workdir.json examples/capture.json examples/styled.json examples/private-input.json
+        run: moon run --target native cmd/main -- suite --junit mooninteract-junit.xml examples/setup.json examples/retry.json examples/sqlite.json examples/workdir.json examples/capture.json examples/styled.json examples/private-input.json examples/noisy-startup.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: mooninteract-junit
