@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10
+
+- Add a reproducible benchmark for exact matching, regex captures, and SGR projection.
+- Export per-sample timings and environment metadata as a CI artifact.
+
 ## 0.1.9
 
 - Send private input from a named environment variable without storing its value in scenario files.

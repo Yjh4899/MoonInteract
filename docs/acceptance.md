@@ -59,3 +59,7 @@ XML 的 tests、failures 和 errors 应分别为 7、0、0。把超时场景和�
 - 带颜色的提示场景对同一 PTY 输出分别使用精确与正则匹配。回归测试检查跨读取的样式码、原始字节位置、未完成序列和其他控制码。
 
 - 私有输入场景从环境变量读取虚拟测试值。回归测试检查缺失和不合法的输入在子进程启动前就失败，并验证变量从子进程环境移除，且终端回显不会出现在 JSON 或 JUnit。
+
+## 性能复现
+
+用 python3 scripts/benchmark.py 执行匹配器基准。GitHub Actions 提供 mooninteract-benchmark 工件，含原始样本和执行环境。详见[基准测试指南](benchmark.md)。

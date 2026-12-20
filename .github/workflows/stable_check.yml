@@ -29,6 +29,13 @@ jobs:
           name: mooninteract-junit
           path: mooninteract-junit.xml
           if-no-files-found: error
+      - name: Measure matching workloads
+        run: python3 scripts/benchmark.py --output mooninteract-benchmark.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: mooninteract-benchmark
+          path: mooninteract-benchmark.json
+          if-no-files-found: error
       - run: |
           moon fmt
           git diff --exit-code

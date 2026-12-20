@@ -5,3 +5,4 @@ target
 .mooncakes/
 .moonagent/
 /mooninteract-junit.xml
+/mooninteract-benchmark.json

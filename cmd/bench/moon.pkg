@@ -1,0 +1,6 @@
+import {
+  "Yjh4899/mooninteract" @prompt,
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")
