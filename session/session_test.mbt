@@ -56,3 +56,32 @@ async test "quiet child times out and the session can start a new exchange" {
     )
   })
 }
+
+///|
+async test "exact wait preserves unread output at a failed scan boundary" {
+  @async.with_timeout(5000, async fn() {
+    @pty.with_pty("/bin/sh", ["-c", "printf '1234next'"], async fn(pty) {
+      let session = @session.Session::new(pty)
+      let failure = Ok(session.expect(b"??", limit=4)) catch { e => Err(e) }
+      assert_true(failure is Err(@prompt.BufferLimit))
+      session.expect(b"next")
+      session.assert_exit()
+    })
+  })
+}
+
+///|
+async test "regex consumption keeps a following exact prompt" {
+  @async.with_timeout(5000, async fn() {
+    @pty.with_pty("/bin/sh", ["-c", "printf 'Slot 42>confirm?'"], async fn(
+      pty,
+    ) {
+      let session = @session.Session::new(pty)
+      let pattern = @prompt.Pattern::regex("Slot ([0-9]+)>")
+      let found = session.expect_any([pattern])
+      assert_eq(found.groups[0], Some(b"42"))
+      session.expect(b"confirm?")
+      session.assert_exit()
+    })
+  })
+}

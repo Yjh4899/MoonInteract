@@ -1,0 +1,33 @@
+# MoonInteract 验收指南
+
+仓库面向 Linux Native。需要 MoonBit、C 编译器、Python 3 和 SQLite 命令行程序。GitHub Actions 的 Linux acceptance checks 使用相同的入口。
+
+## 在干净环境复现
+
+```sh
+moon check --target native --deny-warn
+moon build --target native
+moon test --target native
+python3 scripts/check_cli.py
+```
+
+参考行为验证需要 Python 环境中的 `pexpect==4.9.0`，运行 `python3 scripts/check_reference.py`。脚本读取同一份初始化向导场景，检查逐轮提示、分支回复和退出码。
+
+## 通过同一个入口检查交付范围
+
+| 从仓库根目录运行的命令参数 | 核对结果 |
+| --- | --- |
+| `run examples/setup.json` | 等到姓名提示才发送输入，选择实际出现的模板分支，匹配含捕获组的最终输出。JSON 中 `ok` 为 `true`，退出码为 0。 |
+| `run examples/sqlite.json` | 驱动真实 SQLite Shell 创建表、查询数据并退出。验证查询结果时匹配独立输出行。 |
+| `run examples/retry.json` | 输入错误选项后重新等待提示，随后输入正确选项完成会话。 |
+| `run examples/timeout.json` | 第 2 步输出 `kind=timeout` 和所等待的提示，退出码为 1。 |
+
+将表中的参数接在 `moon run --target native cmd/main --` 后面。加上 `--no-output-tail` 时，失败报告的 `output_tail` 为 `null`。
+
+## 异常与边界
+
+- 精确提示可跨多个读取块。扫描预算耗尽时，超出预算的字节可以被下一次等待读取。
+- 字节正则用 MoonBit 标准库匹配，支持编号捕获。匹配到多个完整候选时按起始位置选定，起始位置相同时按配置顺序。已有完整匹配会在当前读取后立即返回。
+- 单步超时覆盖整个提示等待。场景总超时覆盖全部交互和退出等待，CLI 使用 `scenario_timeout` 区分。Linux 集成测试检查被总超时中断的直接子进程已退出并被回收。
+- 诊断输出最多保留 512 字节，经 UTF-8 容错转换。PTY 会合并标准输出、标准错误和终端回显。
+- 独立模块可用 `moon add Yjh4899/mooninteract` 安装。公开接口和版本号可通过仓库 Release 与 Mooncakes 文档核对。

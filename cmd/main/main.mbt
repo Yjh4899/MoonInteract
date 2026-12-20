@@ -1,43 +1,48 @@
 ///|
 suberror ScenarioFailed {
   StepFailed(Int32, Array[String], Error)
+  ScenarioTimedOut(Int32)
 }
 
 ///|
 async fn run_scenario(scenario : Scenario) -> Unit {
-  @async.with_timeout(scenario.timeout_ms, async fn() {
-    @pty.with_pty(scenario.program, scenario.args[:], async fn(pty) {
-      let session = @session.Session::new(pty)
-      for i, step in scenario.steps {
-        let expected = match step {
-          Wait(choices) => choices.map(choice => choice.description)
-          _ => []
-        }
-        try {
-          match step {
-            Wait(choices) => {
-              let patterns = choices.map(choice => choice.pattern)
-              let found = session.expect_any(
-                patterns[:],
-                timeout_ms=scenario.step_timeout_ms,
-              )
-              if choices[found.index].reply is Some(reply) {
-                session.send_line(reply)
-              }
-            }
-            Send(line) => session.send_line(line)
-            Exit(code) => session.assert_exit(expected=code)
+  @async.with_timeout(
+    scenario.timeout_ms,
+    async fn() {
+      @pty.with_pty(scenario.program, scenario.args[:], async fn(pty) {
+        let session = @session.Session::new(pty)
+        for i, step in scenario.steps {
+          let expected = match step {
+            Wait(choices) => choices.map(choice => choice.description)
+            _ => []
           }
-        } catch {
-          error => raise StepFailed(i + 1, expected, error)
+          try {
+            match step {
+              Wait(choices) => {
+                let patterns = choices.map(choice => choice.pattern)
+                let found = session.expect_any(
+                  patterns[:],
+                  timeout_ms=scenario.step_timeout_ms,
+                )
+                if choices[found.index].reply is Some(reply) {
+                  session.send_line(reply)
+                }
+              }
+              Send(line) => session.send_line(line)
+              Exit(code) => session.assert_exit(expected=code)
+            }
+          } catch {
+            error => raise StepFailed(i + 1, expected, error)
+          }
         }
-      }
-    })
-  })
+      })
+    },
+    error=ScenarioTimedOut(scenario.timeout_ms),
+  )
 }
 
 ///|
-fn failure(error : Error) -> Json {
+fn failure(error : Error, include_tail : Bool) -> Json {
   let (step, expected, reason) = match error {
     StepFailed(index, expected, reason) => (Some(index), expected, reason)
     _ => (None, [], error)
@@ -51,10 +56,16 @@ fn failure(error : Error) -> Json {
       ("limit", "Prompt scan exceeded \{limit} bytes", Some(tail))
     @session.UnexpectedExit(expected~, actual~) =>
       ("exit", "Expected \{expected}, got \{actual}", None)
+    ScenarioTimedOut(ms) =>
+      ("scenario_timeout", "Scenario exceeded \{ms} ms", None)
     Invalid(message) => ("configuration", message, None)
     _ => ("error", "\{reason}", None)
   }
-  let text = output.map(value => @utf8.decode_lossy(value[:]))
+  let text = if include_tail {
+    output.map(value => @utf8.decode_lossy(value[:]))
+  } else {
+    None
+  }
   {
     "ok": false,
     "step": match step {
@@ -72,31 +83,34 @@ fn failure(error : Error) -> Json {
 }
 
 ///|
+async fn execute_file(path : String, include_tail : Bool) -> Unit {
+  let scenario = parse_scenario(@fs.read_file(path).text()) catch {
+    error => {
+      println(failure(error, include_tail).stringify())
+      @env.exit(2)
+    }
+  }
+  run_scenario(scenario) catch {
+    error => {
+      println(failure(error, include_tail).stringify())
+      @env.exit(1)
+    }
+  }
+  let report : Json = { "ok": true, "steps": scenario.steps.length() }
+  println(report.stringify())
+}
+
+///|
+let usage : String = "Usage: mooninteract run SCENARIO.json [--no-output-tail]"
+
+///|
 async fn main {
   match @env.args()[:] {
-    [_, "run", path] => {
-      let scenario = parse_scenario(@fs.read_file(path).text()) catch {
-        error => {
-          println(failure(error).stringify())
-          @env.exit(2)
-        }
-      }
-      run_scenario(scenario) catch {
-        error => {
-          println(failure(error).stringify())
-          @env.exit(1)
-        }
-      }
-      let report : Json = { "ok": true, "steps": scenario.steps.length() }
-      println(report.stringify())
-    }
-    [_, "--help"] => println("Usage: mooninteract run SCENARIO.json")
+    [_, "run", path] => execute_file(path, true)
+    [_, "run", path, "--no-output-tail"] => execute_file(path, false)
+    [_, "--help"] => println(usage)
     _ => {
-      let report : Json = {
-        "ok": false,
-        "kind": "usage",
-        "detail": "Usage: mooninteract run SCENARIO.json",
-      }
+      let report : Json = { "ok": false, "kind": "usage", "detail": usage }
       println(report.stringify())
       @env.exit(2)
     }

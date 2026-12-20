@@ -2,6 +2,8 @@
 
 MoonInteract uses a real Linux pseudo-terminal (PTY) to test programs that wait for interactive input. Write a JSON scenario for CI or use the MoonBit session API directly.
 
+[验收复现指南](docs/acceptance.md) · [版本记录](CHANGELOG.md)
+
 ## 快速开始
 
 在 Linux 上安装 MoonBit 和 C 编译器，从仓库根目录执行：
@@ -14,9 +16,9 @@ moon test --target native
 python3 scripts/check_cli.py
 ```
 
-第一个示例按提示回答名称和模板，并以 JSON 报告成功。第二个示例在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。包含敏感信息的程序应使用专用测试数据。
+第一个示例按提示回答名称和模板，并以 JSON 报告成功。第二个示例在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.0` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.1` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 场景格式
 
@@ -29,7 +31,7 @@ python3 scripts/check_cli.py
 | `send` | 用 `text` 发送一行。 |
 | `exit` | 用 `code` 断言退出状态。每个场景都以此步骤结束。 |
 
-`step_timeout_ms` 默认 1000，`timeout_ms` 默认 10000。前者约束单次提示匹配，后者约束整个场景，包括等待进程退出。端到端检查覆盖初始化向导、错误输入后的重新询问、超时和无效配置。仓库还提供 SQLite Shell 示例，运行前需安装 `sqlite3`。
+`step_timeout_ms` 默认 1000，`timeout_ms` 默认 10000。前者约束单次提示匹配，后者约束整个场景，包括等待进程退出。两类超时在 JSON 中分别标记为 timeout 与 scenario_timeout。端到端检查覆盖初始化向导、错误输入后的重新询问、超时和无效配置。仓库还提供 SQLite Shell 示例，运行前需安装 `sqlite3`。
 
 ## 会话语义
 

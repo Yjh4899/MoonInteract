@@ -28,13 +28,20 @@ pub async fn Session::expect(
         None => raise @prompt.UnexpectedEof
       }
     }
-    self.unread = b""
-    match matcher.feed(chunk) {
+    let room = limit - preceding
+    let take = if chunk.length() < room { chunk.length() } else { room }
+    self.unread = chunk[take:].to_owned()
+    match matcher.feed(chunk[:take].to_owned()) {
       Some(end) => {
         self.unread = chunk[end - preceding:].to_owned()
         return
       }
-      None => preceding += chunk.length()
+      None => {
+        preceding += take
+        if take < chunk.length() {
+          raise @prompt.BufferLimit
+        }
+      }
     }
   }
 }
