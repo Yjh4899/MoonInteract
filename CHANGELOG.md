@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- Run multiple scenario files in order with the suite command and emit a single JSON summary.
+- Keep running after a failed or invalid case, and report each case with its path and exit code.
+- Verify all-pass, mixed-result, unreadable-input, and argument-limit behavior in Ubuntu CI.
+
 ## 0.1.3
 
 - Drain pending PTY output during the final exit step so verbose children can finish.

@@ -7,14 +7,19 @@ import sys
 import tempfile
 
 
-def run(case, code, *flags, command="run"):
+def invoke(arguments, code):
     result = subprocess.run(
-        ["moon", "run", "--target", "native", "cmd/main", "--", command, str(case), *flags],
+        ["moon", "run", "--target", "native", "cmd/main", "--", *arguments],
         capture_output=True, text=True, timeout=30,
     )
     if result.returncode != code:
         raise AssertionError((result.returncode, code, result.stdout, result.stderr))
     return json.loads(result.stdout)
+
+
+def run(case, code, *flags, command="run"):
+    return invoke([command, str(case), *flags], code)
+
 
 
 assert run("examples/setup.json", 0) == {"ok": True, "steps": 5}
@@ -118,4 +123,33 @@ with tempfile.TemporaryDirectory() as directory:
     invalid = run(case, 2, command="check")
     assert invalid["detail"].startswith("Step 2:"), invalid
 
-print("CLI scenarios, validation, diagnostics, deadlines, exit draining and PTY cleanup verified")
+passing_paths = ["examples/setup.json", "examples/retry.json", "examples/sqlite.json"]
+batch = invoke(["suite", *passing_paths], 0)
+assert batch["ok"] and (batch["passed"], batch["failed"], batch["invalid"]) == (3, 0, 0)
+assert [case["path"] for case in batch["cases"]] == passing_paths
+
+mixed_paths = ["examples/timeout.json", "examples/setup.json"]
+batch = invoke(["suite", "--no-output-tail", *mixed_paths], 1)
+assert not batch["ok"] and (batch["passed"], batch["failed"], batch["invalid"]) == (1, 1, 0)
+assert [case["exit_code"] for case in batch["cases"]] == [1, 0]
+assert batch["cases"][0]["report"]["kind"] == "timeout"
+assert batch["cases"][0]["report"]["output_tail"] is None
+assert batch["cases"][1]["report"] == {"ok": True, "steps": 5}
+
+with tempfile.TemporaryDirectory() as directory:
+    bad = pathlib.Path(directory) / "invalid scenario.json"
+    bad.write_text("not valid JSON", encoding="utf-8")
+    missing = pathlib.Path(directory) / "missing scenario.json"
+    paths = [str(bad), "examples/timeout.json", str(missing), "examples/retry.json"]
+    batch = invoke(["suite", *paths], 2)
+    assert (batch["passed"], batch["failed"], batch["invalid"]) == (1, 1, 2)
+    assert [case["path"] for case in batch["cases"]] == paths
+    assert [case["exit_code"] for case in batch["cases"]] == [2, 1, 2, 0]
+    assert batch["cases"][0]["report"]["kind"] == "configuration"
+    assert batch["cases"][2]["report"]["kind"] == "configuration"
+
+assert invoke(["suite"], 2)["kind"] == "usage"
+assert invoke(["suite", "--no-output-tail"], 2)["kind"] == "usage"
+assert invoke(["suite", *(["examples/setup.json"] * 65)], 2)["kind"] == "usage"
+
+print("CLI scenarios, suite reporting, diagnostics, deadlines, exit draining and PTY cleanup verified")

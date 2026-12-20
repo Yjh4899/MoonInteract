@@ -86,46 +86,90 @@ fn failure(error : Error, include_tail : Bool) -> Json {
 }
 
 ///|
-async fn load_scenario(path : String, include_tail : Bool) -> Scenario {
-  parse_scenario(@fs.read_file(path).text()) catch {
-    error => {
-      println(failure(error, include_tail).stringify())
-      @env.exit(2)
+async fn evaluate_file(
+  path : String,
+  run~ : Bool,
+  include_tail~ : Bool,
+) -> (Int32, Json) {
+  let scenario = parse_scenario(@fs.read_file(path).text()) catch {
+    Invalid(_) as error => return (2, failure(error, false))
+    error => return (2, failure(Invalid("\{error}"), false))
+  }
+  if run {
+    run_scenario(scenario) catch {
+      error => return (1, failure(error, include_tail))
     }
   }
+  (0, { "ok": true, "steps": scenario.steps.length() })
 }
 
 ///|
-async fn execute_file(path : String, include_tail : Bool) -> Unit {
-  let scenario = load_scenario(path, include_tail)
-  run_scenario(scenario) catch {
-    error => {
-      println(failure(error, include_tail).stringify())
-      @env.exit(1)
-    }
-  }
-  let report : Json = { "ok": true, "steps": scenario.steps.length() }
+async fn execute_file(path : String, run~ : Bool, include_tail~ : Bool) -> Unit {
+  let (code, report) = evaluate_file(path, run~, include_tail~)
   println(report.stringify())
+  if code != 0 {
+    @env.exit(code)
+  }
 }
 
 ///|
-let usage : String = "Usage: mooninteract check SCENARIO.json | run SCENARIO.json [--no-output-tail]"
+async fn execute_suite(paths : ArrayView[String], include_tail~ : Bool) -> Unit {
+  if paths.length() == 0 || paths.length() > 64 {
+    usage_error()
+  }
+  let cases : Array[Json] = []
+  let mut passed = 0
+  let mut failed = 0
+  let mut invalid = 0
+  for path in paths {
+    let (code, report) = evaluate_file(path, run=true, include_tail~)
+    match code {
+      0 => passed += 1
+      1 => failed += 1
+      _ => invalid += 1
+    }
+    cases.push({ "path": path, "exit_code": code, "report": report })
+  }
+  let report : Json = {
+    "ok": failed == 0 && invalid == 0,
+    "passed": passed,
+    "failed": failed,
+    "invalid": invalid,
+    "cases": Json::array(cases),
+  }
+  println(report.stringify())
+  if invalid > 0 {
+    @env.exit(2)
+  }
+  if failed > 0 {
+    @env.exit(1)
+  }
+}
+
+///|
+let usage : String =
+  #|Usage: mooninteract check SCENARIO.json
+  #|       mooninteract run SCENARIO.json [--no-output-tail]
+  #|       mooninteract suite [--no-output-tail] SCENARIO.json [SCENARIO.json ...]
+
+///|
+fn usage_error() -> Unit {
+  let report : Json = { "ok": false, "kind": "usage", "detail": usage }
+  println(report.stringify())
+  @env.exit(2)
+}
 
 ///|
 async fn main {
   match @env.args()[:] {
-    [_, "check", path] => {
-      let scenario = load_scenario(path, false)
-      let report : Json = { "ok": true, "steps": scenario.steps.length() }
-      println(report.stringify())
-    }
-    [_, "run", path] => execute_file(path, true)
-    [_, "run", path, "--no-output-tail"] => execute_file(path, false)
+    [_, "check", path] => execute_file(path, run=false, include_tail=false)
+    [_, "run", path] => execute_file(path, run=true, include_tail=true)
+    [_, "run", path, "--no-output-tail"] =>
+      execute_file(path, run=true, include_tail=false)
+    [_, "suite", "--no-output-tail", .. paths] =>
+      execute_suite(paths, include_tail=false)
+    [_, "suite", .. paths] => execute_suite(paths, include_tail=true)
     [_, "--help"] => println(usage)
-    _ => {
-      let report : Json = { "ok": false, "kind": "usage", "detail": usage }
-      println(report.stringify())
-      @env.exit(2)
-    }
+    _ => usage_error()
   }
 }

@@ -26,6 +26,14 @@ python3 scripts/check_cli.py
 
 将表中的参数接在 `moon run --target native cmd/main --` 后面。加上 `--no-output-tail` 时，失败报告的 `output_tail` 为 `null`。
 
+## 一次运行三个验收场景
+
+~~~
+moon run --target native cmd/main -- suite examples/setup.json examples/retry.json examples/sqlite.json
+~~~
+
+应返回退出码 0，JSON 中 passed 为 3，failed 和 invalid 为 0。cases 顺序与输入路径一致。加入 examples/timeout.json 后，退出码应为 1，报告仍会包含其余场景的执行结果。输入无法读取或解析的文件时，报告在 invalid 中计数，命令退出码为 2。
+
 ## 异常与边界
 
 - 精确提示可跨多个读取块。扫描预算耗尽时，超出预算的字节可以被下一次等待读取。
