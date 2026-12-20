@@ -17,8 +17,10 @@ def run(case, code):
 
 assert run("examples/setup.json", 0) == {"ok": True, "steps": 5}
 assert run("examples/retry.json", 0) == {"ok": True, "steps": 5}
+assert run("examples/sqlite.json", 0) == {"ok": True, "steps": 6}
 timeout = run("examples/timeout.json", 1)
 assert timeout["kind"] == "timeout" and timeout["step"] == 2, timeout
+assert timeout["expected"] == ["Never printed"], timeout
 with tempfile.TemporaryDirectory() as directory:
     invalid = pathlib.Path(directory) / "invalid.json"
     invalid.write_text('{"program":"does-not-exist","args":[],"steps":[]}', encoding="utf-8")

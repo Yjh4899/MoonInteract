@@ -6,6 +6,7 @@ suberror ConfigError {
 ///|
 struct Choice {
   pattern : @prompt.Pattern
+  description : String
   reply : Bytes?
 }
 
@@ -27,11 +28,11 @@ struct Scenario {
 
 ///|
 fn parse_choice(value : Json) -> Choice raise {
-  let pattern = match value {
+  let (pattern, description) = match value {
     { "text": String(text), "regex"? : None, .. } if text != "" =>
-      @prompt.Exact(@utf8.encode(text))
+      (@prompt.Exact(@utf8.encode(text)), text)
     { "regex": String(source), "text"? : None, .. } if source != "" =>
-      @prompt.Pattern::regex(source)
+      (@prompt.Pattern::regex(source), source)
     _ =>
       raise Invalid("Each choice requires exactly one nonempty text or regex")
   }
@@ -40,7 +41,7 @@ fn parse_choice(value : Json) -> Choice raise {
     { "reply"? : None, .. } => None
     _ => raise Invalid("reply must be a string")
   }
-  { pattern, reply, }
+  { pattern, description, reply, }
 }
 
 ///|

@@ -1,6 +1,6 @@
 ///|
 suberror ScenarioFailed {
-  StepFailed(Int32, Error)
+  StepFailed(Int32, Array[String], Error)
 }
 
 ///|
@@ -9,6 +9,10 @@ async fn run_scenario(scenario : Scenario) -> Unit {
     @pty.with_pty(scenario.program, scenario.args[:], async fn(pty) {
       let session = @session.Session::new(pty)
       for i, step in scenario.steps {
+        let expected = match step {
+          Wait(choices) => choices.map(choice => choice.description)
+          _ => []
+        }
         try {
           match step {
             Wait(choices) => {
@@ -25,7 +29,7 @@ async fn run_scenario(scenario : Scenario) -> Unit {
             Exit(code) => session.assert_exit(expected=code)
           }
         } catch {
-          error => raise StepFailed(i + 1, error)
+          error => raise StepFailed(i + 1, expected, error)
         }
       }
     })
@@ -34,9 +38,9 @@ async fn run_scenario(scenario : Scenario) -> Unit {
 
 ///|
 fn failure(error : Error) -> Json {
-  let (step, reason) = match error {
-    StepFailed(index, reason) => (Some(index), reason)
-    _ => (None, error)
+  let (step, expected, reason) = match error {
+    StepFailed(index, expected, reason) => (Some(index), expected, reason)
+    _ => (None, [], error)
   }
   let (kind, detail, output) = match reason {
     @session.SelectionTimedOut(ms, tail) =>
@@ -58,6 +62,7 @@ fn failure(error : Error) -> Json {
       None => Json::null()
     },
     "kind": kind,
+    "expected": Json::array(expected.map(value => Json::string(value))),
     "detail": detail,
     "output_tail": match text {
       Some(value) => Json::string(value)

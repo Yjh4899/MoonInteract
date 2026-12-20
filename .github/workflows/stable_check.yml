@@ -14,7 +14,12 @@ jobs:
       - run: moon check --target native --deny-warn
       - run: moon build --target native
       - run: moon test --target native
-      - run: python3 scripts/check_cli.py
+      - run: |
+          command -v sqlite3 || (sudo apt-get update && sudo apt-get install -y sqlite3)
+          python3 -m venv /tmp/mooninteract-reference
+          /tmp/mooninteract-reference/bin/pip install pexpect==4.9.0
+          /tmp/mooninteract-reference/bin/python scripts/check_reference.py
+          python3 scripts/check_cli.py
       - run: |
           moon fmt
           git diff --exit-code
