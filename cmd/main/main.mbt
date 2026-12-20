@@ -113,11 +113,15 @@ async fn execute_file(path : String, run~ : Bool, include_tail~ : Bool) -> Unit 
 }
 
 ///|
-async fn execute_suite(paths : ArrayView[String], include_tail~ : Bool) -> Unit {
+async fn execute_suite(
+  paths : ArrayView[String],
+  include_tail~ : Bool,
+  junit~ : String?,
+) -> Unit {
   if paths.length() == 0 || paths.length() > 64 {
     usage_error()
   }
-  let cases : Array[Json] = []
+  let cases : Array[SuiteCase] = []
   let mut passed = 0
   let mut failed = 0
   let mut invalid = 0
@@ -128,17 +132,34 @@ async fn execute_suite(paths : ArrayView[String], include_tail~ : Bool) -> Unit 
       1 => failed += 1
       _ => invalid += 1
     }
-    cases.push({ "path": path, "exit_code": code, "report": report })
+    cases.push({ path, code, report, })
+  }
+  let report_error = match junit {
+    None => None
+    Some(path) =>
+      try {
+        @fs.write_file(
+          path,
+          junit_xml(cases[:], failed, invalid),
+          create_mode=CreateNew,
+        )
+        None
+      } catch {
+        error => Some("Could not write JUnit report: \{error}")
+      }
   }
   let report : Json = {
-    "ok": failed == 0 && invalid == 0,
+    "ok": failed == 0 && invalid == 0 && report_error is None,
     "passed": passed,
     "failed": failed,
     "invalid": invalid,
-    "cases": Json::array(cases),
+    "cases": Json::array(cases.map(result => result.as_json())),
+  }
+  if report_error is Some(message) && report is Object(fields) {
+    fields["report_error"] = Json::string(message)
   }
   println(report.stringify())
-  if invalid > 0 {
+  if invalid > 0 || report_error is Some(_) {
     @env.exit(2)
   }
   if failed > 0 {
@@ -150,7 +171,7 @@ async fn execute_suite(paths : ArrayView[String], include_tail~ : Bool) -> Unit 
 let usage : String =
   #|Usage: mooninteract check SCENARIO.json
   #|       mooninteract run SCENARIO.json [--no-output-tail]
-  #|       mooninteract suite [--no-output-tail] SCENARIO.json [SCENARIO.json ...]
+  #|       mooninteract suite [--no-output-tail] [--junit REPORT.xml] [--] SCENARIO.json ...
 
 ///|
 fn usage_error() -> Unit {
@@ -166,10 +187,40 @@ async fn main {
     [_, "run", path] => execute_file(path, run=true, include_tail=true)
     [_, "run", path, "--no-output-tail"] =>
       execute_file(path, run=true, include_tail=false)
-    [_, "suite", "--no-output-tail", .. paths] =>
-      execute_suite(paths, include_tail=false)
-    [_, "suite", .. paths] => execute_suite(paths, include_tail=true)
+    [_, "suite", .. args] => parse_suite_args(args)
     [_, "--help"] => println(usage)
     _ => usage_error()
   }
+}
+
+///|
+async fn parse_suite_args(args : ArrayView[String]) -> Unit {
+  let mut include_tail = true
+  let mut junit = None
+  let mut i = 0
+  while i < args.length() {
+    match args[i] {
+      "--" => {
+        i += 1
+        break
+      }
+      "--no-output-tail" => {
+        include_tail = false
+        i += 1
+      }
+      "--junit" => {
+        if junit is Some(_) ||
+          i + 1 >= args.length() ||
+          args[i + 1] == "" ||
+          args[i + 1].has_prefix("--") {
+          usage_error()
+        }
+        junit = Some(args[i + 1])
+        i += 2
+      }
+      arg if arg.has_prefix("--") => usage_error()
+      _ => break
+    }
+  }
+  execute_suite(args[i:], include_tail~, junit~)
 }

@@ -34,6 +34,14 @@ moon run --target native cmd/main -- suite examples/setup.json examples/retry.js
 
 应返回退出码 0，JSON 中 passed 为 3，failed 和 invalid 为 0。cases 顺序与输入路径一致。加入 examples/timeout.json 后，退出码应为 1，报告仍会包含其余场景的执行结果。输入无法读取或解析的文件时，报告在 invalid 中计数，命令退出码为 2。
 
+需要 CI 报告时，运行下方命令。输出文件使用新路径。GitHub Actions 每次成功跑完验收场景后也会提供 mooninteract-junit 工件。
+
+~~~
+moon run --target native cmd/main -- suite --junit mooninteract-junit.xml examples/setup.json examples/retry.json examples/sqlite.json
+~~~
+
+XML 的 tests、failures 和 errors 应分别为 3、0、0。把超时场景和不存在的文件加入列表后，应分别出现 failure 和 error。批量报告保留 JSON 中的失败详情。
+
 ## 异常与边界
 
 - 精确提示可跨多个读取块。扫描预算耗尽时，超出预算的字节可以被下一次等待读取。

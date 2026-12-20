@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- Export ordered suite results to JUnit XML while preserving the JSON report.
+- Keep workflow artifacts for acceptance runs, with separate failure and invalid-input counts.
+- Test XML escaping, output-tail suppression, and existing report protection on Linux.
+
 ## 0.1.4
 
 - Run multiple scenario files in order with the suite command and emit a single JSON summary.

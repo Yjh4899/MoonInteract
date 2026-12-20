@@ -5,6 +5,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
 
 def invoke(arguments, code):
@@ -152,4 +153,42 @@ assert invoke(["suite"], 2)["kind"] == "usage"
 assert invoke(["suite", "--no-output-tail"], 2)["kind"] == "usage"
 assert invoke(["suite", *(["examples/setup.json"] * 65)], 2)["kind"] == "usage"
 
-print("CLI scenarios, suite reporting, diagnostics, deadlines, exit draining and PTY cleanup verified")
+with tempfile.TemporaryDirectory() as directory:
+    root = pathlib.Path(directory)
+    testcase = root / '验证 & "special" <case>' / "failure.json"
+    testcase.parent.mkdir()
+    output = root / "mooninteract.xml"
+    missing = root / "missing.json"
+    scenario = {
+        "program": sys.executable,
+        "args": ["-c", "print('private-diagnostic <&>\\x1b')"],
+        "steps": [{"op": "expect", "text": "absent"}, {"op": "exit", "code": 0}],
+    }
+    testcase.write_text(json.dumps(scenario), encoding="utf-8")
+    paths = [str(testcase), str(missing), "examples/setup.json"]
+    report = invoke(["suite", "--junit", str(output), "--", *paths], 2)
+    assert [case["exit_code"] for case in report["cases"]] == [1, 2, 0]
+    suite = ET.parse(output).getroot()
+    assert suite.attrib == {"name": "MoonInteract", "tests": "3", "failures": "1", "errors": "1"}
+    cases = suite.findall("testcase")
+    assert [case.attrib["name"] for case in cases] == paths
+    failed = cases[0].find("failure")
+    assert failed.attrib["type"] == "eof"
+    assert json.loads(failed.text) == report["cases"][0]["report"]
+    assert cases[1].find("error").attrib["type"] == "configuration"
+    assert len(cases[2]) == 0
+    published = output.read_bytes()
+    assert b"\x1b" not in published
+
+    without_tail = root / "no-tail.xml"
+    report = invoke(["suite", "--no-output-tail", "--junit", str(without_tail), str(testcase)], 1)
+    assert "private-diagnostic" not in without_tail.read_text(encoding="utf-8")
+    assert report["cases"][0]["report"]["output_tail"] is None
+
+    repeated = invoke(["suite", "--junit", str(output), "examples/setup.json"], 2)
+    assert repeated["passed"] == 1 and not repeated["ok"] and "report_error" in repeated
+    assert output.read_bytes() == published
+    assert invoke(["suite", "--junit"], 2)["kind"] == "usage"
+    assert invoke(["suite", "--junit", "--no-output-tail", "examples/setup.json"], 2)["kind"] == "usage"
+
+print("CLI scenarios, JUnit reports, diagnostics, deadlines, exit draining and PTY cleanup verified")
