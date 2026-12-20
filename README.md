@@ -19,7 +19,7 @@ python3 scripts/check_cli.py
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.5` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.6` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 
@@ -36,6 +36,9 @@ moon run --target native cmd/main -- suite examples/setup.json examples/retry.js
 ## 场景格式
 
 场景包含 `program`、`args` 和 `steps`。项目直接启动指定程序并传递参数。请仅运行自己信任的场景文件。
+
+场景可选配置 cwd、env 和 inherit_env。相对 cwd 从场景文件所在目录解析，省略 cwd 时使用启动 CLI 的目录。env 是显式传给子进程的字符串变量，覆盖同名继承变量。inherit_env 默认为 true，设为 false 时只传入显式配置的变量。examples/workdir.json 展示了如何从场景旁的 fixtures 目录读取文件。
+
 
 | 操作 | 字段与行为 |
 | --- | --- |

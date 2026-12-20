@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6
+
+- Configure child working directories relative to the input scenario file.
+- Override child environment variables and optionally disable parent environment inheritance.
+- Verify fixture lookup, file writes, and both environment inheritance modes on Linux.
+
 ## 0.1.5
 
 - Export ordered suite results to JUnit XML while preserving the JSON report.

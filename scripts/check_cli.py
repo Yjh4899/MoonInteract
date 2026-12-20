@@ -8,10 +8,10 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 
-def invoke(arguments, code):
+def invoke(arguments, code, *, env=None):
     result = subprocess.run(
         ["moon", "run", "--target", "native", "cmd/main", "--", *arguments],
-        capture_output=True, text=True, timeout=30,
+        capture_output=True, text=True, timeout=30, env=env,
     )
     if result.returncode != code:
         raise AssertionError((result.returncode, code, result.stdout, result.stderr))
@@ -191,4 +191,60 @@ with tempfile.TemporaryDirectory() as directory:
     assert invoke(["suite", "--junit"], 2)["kind"] == "usage"
     assert invoke(["suite", "--junit", "--no-output-tail", "examples/setup.json"], 2)["kind"] == "usage"
 
-print("CLI scenarios, JUnit reports, diagnostics, deadlines, exit draining and PTY cleanup verified")
+assert run("examples/workdir.json", 0) == {"ok": True, "steps": 2}
+
+with tempfile.TemporaryDirectory() as directory:
+    root = pathlib.Path(directory)
+    fixture = root / "input files"
+    fixture.mkdir()
+    (fixture / "seed.txt").write_text("fixture", encoding="utf-8")
+    config_path = root / "environment.json"
+    child_program = """
+import os
+from pathlib import Path
+seed = Path('seed.txt').read_text()
+mode = os.environ['MOONINTERACT_MODE']
+parent_only = os.environ.get('MOONINTERACT_PARENT_ONLY', 'absent')
+Path('result.txt').write_text(f'{seed}:{mode}:{parent_only}')
+print('written')
+"""
+    parent_env = {
+        **os.environ,
+        "MOONINTERACT_MODE": "original",
+        "MOONINTERACT_PARENT_ONLY": "inherited",
+    }
+    config = {
+        "program": sys.executable,
+        "args": ["-c", child_program],
+        "cwd": "input files",
+        "env": {"MOONINTERACT_MODE": "custom"},
+        "inherit_env": False,
+        "steps": [{"op": "expect", "text": "written"}, {"op": "exit", "code": 0}],
+    }
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+    assert invoke(["run", str(config_path)], 0, env=parent_env)["ok"]
+    result = fixture / "result.txt"
+    assert result.read_text() == "fixture:custom:absent"
+
+    config.pop("inherit_env")
+    relative_path = os.path.relpath(config_path, pathlib.Path.cwd())
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+    assert invoke(["run", relative_path], 0, env=parent_env)["ok"]
+    assert result.read_text() == "fixture:custom:inherited"
+
+    for field, value in (
+        ("cwd", ""),
+        ("cwd", "bad\x00path"),
+        ("env", {"": "empty"}),
+        ("env", {"BAD=KEY": "invalid"}),
+        ("env", {"BOOL": True}),
+        ("env", {"VALUE": "bad\x00value"}),
+        ("inherit_env", "false"),
+        ("args", ["bad\x00argument"]),
+        ("program", "bad\x00program"),
+    ):
+        invalid = {**config, field: value}
+        config_path.write_text(json.dumps(invalid), encoding="utf-8")
+        assert run(config_path, 2, command="check")["kind"] == "configuration"
+
+print("CLI scenarios, JUnit reports, working directories, environments, deadlines and PTY cleanup verified")

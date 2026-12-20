@@ -1,0 +1,22 @@
+{
+  "program": "/bin/sh",
+  "args": [
+    "-c",
+    "IFS= read -r value < workspace.txt; printf \"%s:%s\\n\" \"$MOONINTERACT_PROFILE\" \"$value\""
+  ],
+  "cwd": "fixtures",
+  "inherit_env": false,
+  "env": {
+    "MOONINTERACT_PROFILE": "acceptance"
+  },
+  "steps": [
+    {
+      "op": "expect",
+      "text": "acceptance:fixture-ok"
+    },
+    {
+      "op": "exit",
+      "code": 0
+    }
+  ]
+}

@@ -21,6 +21,9 @@ enum Step {
 struct Scenario {
   program : String
   args : Array[StringView]
+  cwd : String?
+  extra_env : Map[String, String]
+  inherit_env : Bool
   steps : Array[Step]
   step_timeout_ms : Int32
   timeout_ms : Int32
@@ -84,13 +87,16 @@ fn read_timeout(value : Json?, fallback : Int32) -> Int32 raise {
 }
 
 ///|
-fn parse_scenario(source : String) -> Scenario raise {
+fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
   let data = @json.parse(source, reject_duplicate_keys=true)
   guard data
     is {
       "program": String(program),
       "args": Array(raw_args),
       "steps": Array(raw_steps),
+      "cwd"? : cwd,
+      "env"? : extra_env,
+      "inherit_env"? : inherit_env,
       "step_timeout_ms"? : step_timeout,
       "timeout_ms"? : timeout,
       ..
@@ -98,10 +104,13 @@ fn parse_scenario(source : String) -> Scenario raise {
     program != "" else {
     raise Invalid("Provide a nonempty program plus args and steps arrays")
   }
+  if program.contains("\u{0}") {
+    raise Invalid("program must not contain NUL")
+  }
   let args = raw_args.map(arg => {
     match arg {
-      String(value) => value[:]
-      _ => raise Invalid("Every program argument must be a string")
+      String(value) if !value.contains("\u{0}") => value[:]
+      _ => raise Invalid("Every program argument must be a string without NUL")
     }
   })
   if raw_steps.length() == 0 || raw_steps.length() > 256 {
@@ -123,6 +132,9 @@ fn parse_scenario(source : String) -> Scenario raise {
   {
     program,
     args,
+    cwd: read_cwd(cwd, scenario_path),
+    extra_env: read_environment(extra_env),
+    inherit_env: read_inherit_env(inherit_env),
     steps,
     step_timeout_ms: read_timeout(step_timeout, 1000),
     timeout_ms: read_timeout(timeout, 10000),
@@ -140,5 +152,56 @@ fn read_exit_limit(value : Json?) -> Int32 raise {
       raise Invalid(
         "exit output_limit must be an integer between 0 and 16777216 bytes",
       )
+  }
+}
+
+///|
+fn read_cwd(value : Json?, scenario_path : String) -> String? raise {
+  match value {
+    None => None
+    Some(String(raw)) if raw != "" && !raw.contains("\u{0}") => {
+      let cwd = @path.Path(raw)
+      if cwd.is_absolute() {
+        Some(raw)
+      } else {
+        Some(@path.Path(scenario_path).dirname().join(cwd).to_string())
+      }
+    }
+    _ => raise Invalid("cwd must be a nonempty path without NUL")
+  }
+}
+
+///|
+fn read_environment(value : Json?) -> Map[String, String] raise {
+  let result : Map[String, String] = Map([])
+  match value {
+    None => ()
+    Some(Object(entries)) =>
+      for name, binding in entries {
+        if name == "" || name.contains("=") || name.contains("\u{0}") {
+          raise Invalid(
+            "Environment variable names must be nonempty and contain neither = nor NUL",
+          )
+        }
+        match binding {
+          String(text) if !text.contains("\u{0}") => result[name] = text
+          _ =>
+            raise Invalid(
+              "Environment variable values must be strings without NUL",
+            )
+        }
+      }
+    _ => raise Invalid("env must be an object of environment variables")
+  }
+  result
+}
+
+///|
+fn read_inherit_env(value : Json?) -> Bool raise {
+  match value {
+    None => true
+    Some(True) => true
+    Some(False) => false
+    _ => raise Invalid("inherit_env must be a boolean")
   }
 }

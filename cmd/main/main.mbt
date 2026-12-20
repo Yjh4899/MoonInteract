@@ -9,34 +9,41 @@ async fn run_scenario(scenario : Scenario) -> Unit {
   @async.with_timeout(
     scenario.timeout_ms,
     async fn() {
-      @pty.with_pty(scenario.program, scenario.args[:], async fn(pty) {
-        let session = @session.Session::new(pty)
-        for i, step in scenario.steps {
-          let expected = match step {
-            Wait(choices) => choices.map(choice => choice.description)
-            _ => []
-          }
-          try {
-            match step {
-              Wait(choices) => {
-                let patterns = choices.map(choice => choice.pattern)
-                let found = session.expect_any(
-                  patterns[:],
-                  timeout_ms=scenario.step_timeout_ms,
-                )
-                if choices[found.index].reply is Some(reply) {
-                  session.send_line(reply)
-                }
-              }
-              Send(line) => session.send_line(line)
-              Exit(code, limit) =>
-                session.finish(expected=code, output_limit=limit)
+      @pty.with_pty(
+        scenario.program,
+        scenario.args[:],
+        cwd?=scenario.cwd.map(dir => dir[:]),
+        extra_env=scenario.extra_env,
+        inherit_env=scenario.inherit_env,
+        async fn(pty) {
+          let session = @session.Session::new(pty)
+          for i, step in scenario.steps {
+            let expected = match step {
+              Wait(choices) => choices.map(choice => choice.description)
+              _ => []
             }
-          } catch {
-            error => raise StepFailed(i + 1, expected, error)
+            try {
+              match step {
+                Wait(choices) => {
+                  let patterns = choices.map(choice => choice.pattern)
+                  let found = session.expect_any(
+                    patterns[:],
+                    timeout_ms=scenario.step_timeout_ms,
+                  )
+                  if choices[found.index].reply is Some(reply) {
+                    session.send_line(reply)
+                  }
+                }
+                Send(line) => session.send_line(line)
+                Exit(code, limit) =>
+                  session.finish(expected=code, output_limit=limit)
+              }
+            } catch {
+              error => raise StepFailed(i + 1, expected, error)
+            }
           }
-        }
-      })
+        },
+      )
     },
     error=ScenarioTimedOut(scenario.timeout_ms),
   )
@@ -91,7 +98,7 @@ async fn evaluate_file(
   run~ : Bool,
   include_tail~ : Bool,
 ) -> (Int32, Json) {
-  let scenario = parse_scenario(@fs.read_file(path).text()) catch {
+  let scenario = parse_scenario(@fs.read_file(path).text(), path) catch {
     Invalid(_) as error => return (2, failure(error, false))
     error => return (2, failure(Invalid("\{error}"), false))
   }
