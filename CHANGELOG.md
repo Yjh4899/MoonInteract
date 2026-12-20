@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Drain pending PTY output during the final exit step so verbose children can finish.
+- Bound the final drain with a configurable byte limit and retain only a short diagnostic tail.
+- Verify large output, exit mismatch, and exact drain limits in Linux CI.
+
 ## 0.1.2
 
 - Match exact prompt sets incrementally rather than repeatedly scanning the entire output window.

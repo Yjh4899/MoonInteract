@@ -85,3 +85,32 @@ async test "regex consumption keeps a following exact prompt" {
     })
   })
 }
+
+///|
+async test "finish accepts output exactly equal to its budget" {
+  @async.with_timeout(5000, async fn() {
+    @pty.with_pty("/bin/sh", ["-c", "printf 'ready1234'; exit 3"], async fn(
+      pty,
+    ) {
+      let session = @session.Session::new(pty)
+      session.expect(b"ready")
+      session.finish(expected=3, output_limit=4)
+    })
+  })
+}
+
+///|
+async test "finish reports diagnostic tail and preserves excess output" {
+  @async.with_timeout(5000, async fn() {
+    @pty.with_pty("/bin/sh", ["-c", "printf 'abcdef'"], async fn(pty) {
+      let session = @session.Session::new(pty)
+      let result = Ok(session.finish(output_limit=3)) catch { e => Err(e) }
+      guard result is Err(@session.ExitOutputLimit(3, tail)) else {
+        fail("expected an exit output limit error")
+      }
+      assert_eq(tail, b"abc")
+      session.expect(b"def")
+      session.finish(output_limit=0)
+    })
+  })
+}

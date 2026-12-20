@@ -17,9 +17,9 @@ moon test --target native
 python3 scripts/check_cli.py
 ```
 
-check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。
+check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.2` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.3` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 场景格式
 
@@ -30,13 +30,13 @@ check 指令解析步骤并编译正则，验证时无需启动子进程。setup
 | `expect` | 用 `text` 或 `regex` 匹配一个提示。可用 `reply` 在命中后发送一行。 |
 | `expect_any` | `choices` 中列出 1 到 32 项提示及各自可选的 `reply`。 |
 | `send` | 用 `text` 发送一行。 |
-| `exit` | 用 `code` 断言退出状态。每个场景都以此步骤结束。 |
+| `exit` | 用 `code` 断言退出状态。每个场景都以此步骤结束。可用 output_limit 设置读取退出阶段剩余输出的字节上限，默认 1 MiB。 |
 
 `step_timeout_ms` 默认 1000，`timeout_ms` 默认 10000。前者约束单次提示匹配，后者约束整个场景，包括等待进程退出。两类超时在 JSON 中分别标记为 timeout 与 scenario_timeout。端到端检查覆盖初始化向导、错误输入后的重新询问、超时和无效配置。仓库还提供 SQLite Shell 示例，运行前需安装 `sqlite3`。
 
 ## 会话语义
 
-在 `@pty.with_pty` 回调内用 `Session::new` 创建会话。依次调用 `expect`、`expect_within` 或 `expect_any` 等待提示，调用 `send_line` 输入，最后通过 `assert_exit` 检查退出码。回调负责 PTY 的生命周期。每个会话按顺序调用，支持多个独立 PTY 会话。
+在 `@pty.with_pty` 回调内用 `Session::new` 创建会话。依次调用 `expect`、`expect_within` 或 `expect_any` 等待提示，调用 `send_line` 输入，最后可通过 `assert_exit` 检查退出码。子进程退出前仍可能写入时，使用 Session::finish 排空终端后再校验退出码，并给整个操作设置截止时间。回调负责 PTY 的生命周期。每个会话按顺序调用，支持多个独立 PTY 会话。
 
 精确匹配使用增量前缀表。多个候选全部是精确提示时，每个候选只处理新读取的字节。包含正则时，匹配器在有界窗口内重新评估候选。每次读取后选起始字节最早的完整匹配，起点相同时按声明顺序，保留命中后的字节供后续步骤使用。正则针对字节工作，返回最多 16 个编号捕获槽，拒绝零宽匹配。若提示存在前缀重叠，请为协议选择完整分隔符，因为较短模式可先于更长模式变得完整。失败后已扫描的字节视为已消费。PTY 合并标准输出、标准错误和终端回显。
 

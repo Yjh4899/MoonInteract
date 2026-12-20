@@ -14,7 +14,7 @@ struct Choice {
 enum Step {
   Wait(Array[Choice])
   Send(Bytes)
-  Exit(Int32)
+  Exit(Int32, Int32)
 }
 
 ///|
@@ -61,9 +61,13 @@ fn parse_step(value : Json) -> Step raise {
       choices.length() <= 32 =>
       Wait(choices.map(choice => parse_choice(choice)))
     { "op": String("send"), "text": String(text), .. } => Send(parse_line(text))
-    { "op": String("exit"), "code": Number(code, ..), .. } if code >= 0.0 &&
-      code <= 255.0 &&
-      code.to_int().to_double() == code => Exit(code.to_int())
+    {
+      "op": String("exit"),
+      "code": Number(code, ..),
+      "output_limit"? : limit,
+      ..
+    } if code >= 0.0 && code <= 255.0 && code.to_int().to_double() == code =>
+      Exit(code.to_int(), read_exit_limit(limit))
     _ => raise Invalid("Invalid step. Use expect, expect_any, send, or exit")
   }
 }
@@ -112,7 +116,7 @@ fn parse_scenario(source : String) -> Scenario raise {
     steps.push(parsed)
   }
   for i, step in steps {
-    if (step is Exit(_)) != (i == steps.length() - 1) {
+    if (step is Exit(_, _)) != (i == steps.length() - 1) {
       raise Invalid("The scenario must have exactly one exit step, at the end")
     }
   }
@@ -122,5 +126,19 @@ fn parse_scenario(source : String) -> Scenario raise {
     steps,
     step_timeout_ms: read_timeout(step_timeout, 1000),
     timeout_ms: read_timeout(timeout, 10000),
+  }
+}
+
+///|
+fn read_exit_limit(value : Json?) -> Int32 raise {
+  match value {
+    None => 1048576
+    Some(Number(n, ..)) if n >= 0.0 &&
+      n <= 16777216.0 &&
+      n.to_int().to_double() == n => n.to_int()
+    _ =>
+      raise Invalid(
+        "exit output_limit must be an integer between 0 and 16777216 bytes",
+      )
   }
 }

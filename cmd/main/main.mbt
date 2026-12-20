@@ -29,7 +29,8 @@ async fn run_scenario(scenario : Scenario) -> Unit {
                 }
               }
               Send(line) => session.send_line(line)
-              Exit(code) => session.assert_exit(expected=code)
+              Exit(code, limit) =>
+                session.finish(expected=code, output_limit=limit)
             }
           } catch {
             error => raise StepFailed(i + 1, expected, error)
@@ -54,8 +55,10 @@ fn failure(error : Error, include_tail : Bool) -> Json {
       ("eof", "Child exited before a prompt matched", Some(tail))
     @session.SelectionLimit(limit, tail) =>
       ("limit", "Prompt scan exceeded \{limit} bytes", Some(tail))
-    @session.UnexpectedExit(expected~, actual~) =>
-      ("exit", "Expected \{expected}, got \{actual}", None)
+    @session.ExitMismatch(expected~, actual~, tail~) =>
+      ("exit", "Expected \{expected}, got \{actual}", Some(tail))
+    @session.ExitOutputLimit(limit, tail) =>
+      ("exit_output_limit", "Exit output exceeded \{limit} bytes", Some(tail))
     ScenarioTimedOut(ms) =>
       ("scenario_timeout", "Scenario exceeded \{ms} ms", None)
     Invalid(message) => ("configuration", message, None)

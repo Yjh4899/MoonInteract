@@ -18,6 +18,12 @@ pub(all) suberror ExpectTimeout {
   InvalidDeadline(Int32)
 }
 
+pub(all) suberror FinishError {
+  InvalidExitOutputLimit(Int32)
+  ExitOutputLimit(Int32, Bytes)
+  ExitMismatch(expected~ : Int32, actual~ : Int32, tail~ : Bytes)
+}
+
 pub(all) suberror InputError {
   EmbeddedLineEnding
 }
@@ -38,6 +44,7 @@ pub async fn Session::assert_exit(Self, expected? : Int32) -> Unit
 pub async fn Session::expect(Self, Bytes, limit? : Int32) -> Unit
 pub async fn Session::expect_any(Self, ArrayView[@mooninteract.Pattern], timeout_ms? : Int32, limit? : Int32) -> @mooninteract.PromptMatch
 pub async fn Session::expect_within(Self, Bytes, timeout_ms~ : Int32, limit? : Int32) -> Unit
+pub async fn Session::finish(Self, expected? : Int32, output_limit? : Int32) -> Unit
 pub fn Session::new(@pty.Pty) -> Self
 pub async fn Session::send_line(Self, Bytes) -> Unit
 
