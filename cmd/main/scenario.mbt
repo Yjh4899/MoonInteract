@@ -24,6 +24,7 @@ enum Step {
   Send(Bytes)
   SendCapture(String)
   SendEnvironment(String)
+  SendKey(@session.TerminalKey)
   Exit(Int32, Int32)
 }
 
@@ -90,29 +91,7 @@ fn parse_step(value : Json, default_timeout : Int32) -> Step raise {
         }),
         default_timeout,
       )
-    {
-      "op": String("send"),
-      "text": String(text),
-      "from"? : None,
-      "from_env"? : None,
-      ..
-    } => Send(parse_line(text))
-    {
-      "op": String("send"),
-      "from": String(name),
-      "text"? : None,
-      "from_env"? : None,
-      ..
-    } => SendCapture(check_capture_name(name))
-    {
-      "op": String("send"),
-      "from_env": String(name),
-      "text"? : None,
-      "from"? : None,
-      ..
-    } => SendEnvironment(check_input_env_name(name))
-    { "op": String("send"), .. } =>
-      raise Invalid("send requires exactly one text, from, or from_env string")
+    { "op": String("send"), .. } => parse_send(value)
     {
       "op": String("exit"),
       "code": Number(code, ..),
@@ -282,5 +261,48 @@ fn read_boolean(value : Json?, field : String, default : Bool) -> Bool raise {
     Some(True) => true
     Some(False) => false
     _ => raise Invalid("\{field} must be a boolean")
+  }
+}
+
+///|
+fn parse_send(value : Json) -> Step raise {
+  match value {
+    {
+      "text"? : text,
+      "from"? : capture,
+      "from_env"? : input_env,
+      "key"? : key,
+      ..
+    } =>
+      match (text, capture, input_env, key) {
+        (Some(String(text)), None, None, None) => Send(parse_line(text))
+        (None, Some(String(name)), None, None) =>
+          SendCapture(check_capture_name(name))
+        (None, None, Some(String(name)), None) =>
+          SendEnvironment(check_input_env_name(name))
+        (None, None, None, Some(String(name))) =>
+          SendKey(parse_terminal_key(name))
+        _ =>
+          raise Invalid(
+            "send requires exactly one text, from, from_env, or key string",
+          )
+      }
+    _ => raise Invalid("send must be an object")
+  }
+}
+
+///|
+fn parse_terminal_key(name : String) -> @session.TerminalKey raise ConfigError {
+  match name {
+    "enter" => Enter
+    "tab" => Tab
+    "escape" => Escape
+    "backspace" => Backspace
+    "ctrl_c" => CtrlC
+    "ctrl_d" => CtrlD
+    _ =>
+      raise Invalid(
+        "key must be enter, tab, escape, backspace, ctrl_c, or ctrl_d",
+      )
   }
 }

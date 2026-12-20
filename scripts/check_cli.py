@@ -405,4 +405,36 @@ with tempfile.TemporaryDirectory() as directory:
     malformed = run(bounded, 2, command="check")
     assert malformed["detail"] == "Scenario files must be valid UTF-8", malformed
 
-print("CLI scenarios, bounded config reads, deadlines, JUnit reports and PTY cleanup verified")
+assert run("examples/eof.json", 0) == {"ok": True, "steps": 5}
+with tempfile.TemporaryDirectory() as directory:
+    case = pathlib.Path(directory) / "keys.json"
+    keys = ["enter", "tab", "escape", "backspace", "ctrl_c", "ctrl_d"]
+    raw_child = """
+import os
+import tty
+
+tty.setraw(0)
+print("ready", flush=True)
+data = b""
+while len(data) < 6:
+    data += os.read(0, 6 - len(data))
+print(data.hex(), flush=True)
+"""
+    config = {
+        "program": sys.executable,
+        "args": ["-c", raw_child],
+        "steps": [
+            {"op": "expect", "text": "ready"},
+            *({"op": "send", "key": key} for key in keys),
+            {"op": "expect", "text": "0d091b7f0304"},
+            {"op": "exit", "code": 0},
+        ],
+    }
+    case.write_text(json.dumps(config), encoding="utf-8")
+    assert run(case, 0) == {"ok": True, "steps": 9}
+
+    config["steps"][1] = {"op": "send", "key": "ctrl_d", "text": "ambiguous"}
+    case.write_text(json.dumps(config), encoding="utf-8")
+    assert run(case, 2, command="check")["detail"].startswith("Step 2:")
+
+print("CLI scenarios, terminal keys, bounded config reads, deadlines and PTY cleanup verified")

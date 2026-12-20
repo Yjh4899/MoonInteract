@@ -38,6 +38,8 @@ invalid = [
         *base["steps"],
     ]},
     {**base, "env": {"BAD=NAME": "value"}},
+    {**base, "steps": [{"op": "send", "key": "ctrl_z"}, *base["steps"]]},
+    {**base, "steps": [{"op": "send", "key": "enter", "text": "x"}, *base["steps"]]},
     {**base, "strip_sgr": "yes"},
 ]
 

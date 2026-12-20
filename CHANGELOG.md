@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.13
+
+- Send six common terminal keys from scenario files or the session API, without appending a newline.
+- Verify Ctrl+D in canonical mode and each key byte in raw mode on Linux.
+- Add key declarations to the scenario schema and reject conflicting send sources.
+
 ## 0.1.12
 
 - Publish an editor-ready JSON Schema for the scenario format.

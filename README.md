@@ -19,7 +19,7 @@ python3 scripts/check_cli.py
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.12` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.13` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 
@@ -77,6 +77,10 @@ MOONINTERACT_TEST_INPUT=demo-fixture moon run --target native cmd/main -- run ex
 ~~~
 
 使用 from_env 的变量只作为终端输入传递。即使场景继承父进程环境，CLI 也会在启动子进程时移除这些变量。凡是使用 from_env 的场景，JSON 和 JUnit 都自动省略终端输出尾部，即使终端回显了输入。请使用受信任的测试程序，并通过 CI 的秘密变量功能注入实际值。
+
+### 发送单个终端按键
+
+send 支持填写 key，可选 enter、tab、escape、backspace、ctrl_c、ctrl_d。按键发送后不追加换行，实际效果取决于子程序的终端模式。例如，在默认 Linux 行模式下，空行处的 Ctrl+D 使 read 返回 EOF。examples/eof.json 用它结束一个逐行读取的程序。
 
 ## 会话语义
 

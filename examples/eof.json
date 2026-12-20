@@ -1,0 +1,30 @@
+{
+  "program": "/bin/sh",
+  "args": [
+    "-c",
+    "printf \"Input? \"; while IFS= read -r line; do printf \"line:%s\\n\" \"$line\"; done; printf \"end of input\\n\""
+  ],
+  "steps": [
+    {
+      "op": "expect",
+      "text": "Input? ",
+      "reply": "MoonBit"
+    },
+    {
+      "op": "expect",
+      "text": "line:MoonBit"
+    },
+    {
+      "op": "send",
+      "key": "ctrl_d"
+    },
+    {
+      "op": "expect",
+      "text": "end of input"
+    },
+    {
+      "op": "exit",
+      "code": 0
+    }
+  ]
+}

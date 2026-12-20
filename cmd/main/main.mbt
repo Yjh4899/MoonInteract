@@ -48,6 +48,7 @@ async fn run_scenario(scenario : Scenario, inputs : PreparedInputs) -> Unit {
                 Send(line) => session.send_line(line)
                 SendCapture(name) => session.send_line(captured[name])
                 SendEnvironment(name) => session.send_line(inputs.lines[name])
+                SendKey(key) => session.send_key(key)
                 Exit(code, limit) =>
                   session.finish(expected=code, output_limit=limit)
               }

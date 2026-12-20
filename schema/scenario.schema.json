@@ -317,6 +317,16 @@
         },
         "from_env": {
           "$ref": "#/$defs/envName"
+        },
+        "key": {
+          "enum": [
+            "enter",
+            "tab",
+            "escape",
+            "backspace",
+            "ctrl_c",
+            "ctrl_d"
+          ]
         }
       },
       "oneOf": [
@@ -333,6 +343,11 @@
         {
           "required": [
             "from_env"
+          ]
+        },
+        {
+          "required": [
+            "key"
           ]
         }
       ]
