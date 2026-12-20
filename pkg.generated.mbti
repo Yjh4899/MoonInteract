@@ -23,6 +23,13 @@ pub(all) suberror PromptError {
 }
 
 // Types and methods
+pub struct ExactPromptSet {
+  candidates : Array[(Bytes, PromptBuffer?)]
+  mut remaining : Int32
+}
+pub fn ExactPromptSet::feed(Self, Bytes) -> PromptMatch? raise
+pub fn ExactPromptSet::new(ArrayView[Bytes], limit~ : Int32) -> Self raise
+
 pub(all) enum Pattern {
   Exact(Bytes)
   Regex(@bytes.BytesRegex)

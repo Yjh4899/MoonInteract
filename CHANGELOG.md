@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Match exact prompt sets incrementally rather than repeatedly scanning the entire output window.
+- Validate scenario files and compile prompt regexes before launching any child with the check command.
+- Identify the step with an invalid declaration and exercise the validation command through Linux CI.
+
 ## 0.1.1
 
 - Preserve bytes beyond the exact-prompt scan budget for subsequent waits.

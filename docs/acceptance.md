@@ -22,6 +22,8 @@ python3 scripts/check_cli.py
 | `run examples/retry.json` | 输入错误选项后重新等待提示，随后输入正确选项完成会话。 |
 | `run examples/timeout.json` | 第 2 步输出 `kind=timeout` 和所等待的提示，退出码为 1。 |
 
+预检可执行 moon run --target native cmd/main -- check examples/setup.json。CI 验证此入口会检查正则和步骤，且始终跳过进程启动。
+
 将表中的参数接在 `moon run --target native cmd/main --` 后面。加上 `--no-output-tail` 时，失败报告的 `output_tail` 为 `null`。
 
 ## 异常与边界

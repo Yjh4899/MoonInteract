@@ -28,6 +28,7 @@ pub async fn Session::expect_any(
   if limit <= 0 || limit > 65536 {
     raise InvalidSelectionLimit(limit)
   }
+  let exact = exact_prompt_set(patterns, limit)
   let scanned = Buffer()
   let matched = @async.with_timeout_opt(timeout_ms, async fn() {
     while true {
@@ -46,8 +47,12 @@ pub async fn Session::expect_any(
       let take = if chunk.length() < room { chunk.length() } else { room }
       self.unread = chunk[take:].to_owned()
       scanned.write_bytesview(chunk[:take])
-      let data = scanned.to_bytes()
-      if @prompt.find_prompt(data, patterns) is Some(found) {
+      let candidate = match exact {
+        Some(matcher) => matcher.feed(chunk[:take].to_owned())
+        None => @prompt.find_prompt(scanned.to_bytes(), patterns)
+      }
+      if candidate is Some(found) {
+        let data = scanned.to_bytes()
         self.unread = data[found.end:].to_owned() + self.unread
         return found
       }
@@ -59,4 +64,19 @@ pub async fn Session::expect_any(
     None =>
       raise SelectionTimedOut(timeout_ms, diagnostic_tail(scanned.to_bytes()))
   }
+}
+
+///|
+fn exact_prompt_set(
+  patterns : ArrayView[@prompt.Pattern],
+  limit : Int32,
+) -> @prompt.ExactPromptSet? raise {
+  let needles = []
+  for pattern in patterns {
+    match pattern {
+      Exact(needle) => needles.push(needle)
+      Regex(_) => return None
+    }
+  }
+  Some(@prompt.ExactPromptSet::new(needles[:], limit~))
 }

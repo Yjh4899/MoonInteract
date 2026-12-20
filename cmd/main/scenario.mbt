@@ -103,7 +103,14 @@ fn parse_scenario(source : String) -> Scenario raise {
   if raw_steps.length() == 0 || raw_steps.length() > 256 {
     raise Invalid("Provide between 1 and 256 steps")
   }
-  let steps = raw_steps.map(step => parse_step(step))
+  let steps = []
+  for i, step in raw_steps {
+    let parsed = parse_step(step) catch {
+      Invalid(detail) => raise Invalid("Step \{i + 1}: \{detail}")
+      error => raise Invalid("Step \{i + 1}: \{error}")
+    }
+    steps.push(parsed)
+  }
   for i, step in steps {
     if (step is Exit(_)) != (i == steps.length() - 1) {
       raise Invalid("The scenario must have exactly one exit step, at the end")

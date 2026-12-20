@@ -83,13 +83,18 @@ fn failure(error : Error, include_tail : Bool) -> Json {
 }
 
 ///|
-async fn execute_file(path : String, include_tail : Bool) -> Unit {
-  let scenario = parse_scenario(@fs.read_file(path).text()) catch {
+async fn load_scenario(path : String, include_tail : Bool) -> Scenario {
+  parse_scenario(@fs.read_file(path).text()) catch {
     error => {
       println(failure(error, include_tail).stringify())
       @env.exit(2)
     }
   }
+}
+
+///|
+async fn execute_file(path : String, include_tail : Bool) -> Unit {
+  let scenario = load_scenario(path, include_tail)
   run_scenario(scenario) catch {
     error => {
       println(failure(error, include_tail).stringify())
@@ -101,11 +106,16 @@ async fn execute_file(path : String, include_tail : Bool) -> Unit {
 }
 
 ///|
-let usage : String = "Usage: mooninteract run SCENARIO.json [--no-output-tail]"
+let usage : String = "Usage: mooninteract check SCENARIO.json | run SCENARIO.json [--no-output-tail]"
 
 ///|
 async fn main {
   match @env.args()[:] {
+    [_, "check", path] => {
+      let scenario = load_scenario(path, false)
+      let report : Json = { "ok": true, "steps": scenario.steps.length() }
+      println(report.stringify())
+    }
     [_, "run", path] => execute_file(path, true)
     [_, "run", path, "--no-output-tail"] => execute_file(path, false)
     [_, "--help"] => println(usage)

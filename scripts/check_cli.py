@@ -6,9 +6,9 @@ import subprocess
 import tempfile
 
 
-def run(case, code, *flags):
+def run(case, code, *flags, command="run"):
     result = subprocess.run(
-        ["moon", "run", "--target", "native", "cmd/main", "--", "run", str(case), *flags],
+        ["moon", "run", "--target", "native", "cmd/main", "--", command, str(case), *flags],
         capture_output=True, text=True, timeout=30,
     )
     if result.returncode != code:
@@ -62,4 +62,24 @@ with tempfile.TemporaryDirectory() as directory:
     failure = run(scenario_path, 1, "--no-output-tail")
     assert failure["kind"] == "eof" and failure["output_tail"] is None, failure
 
-print("CLI scenarios, diagnostics, deadlines and PTY cleanup verified")
+with tempfile.TemporaryDirectory() as directory:
+    root = pathlib.Path(directory)
+    case = root / "check.json"
+    marker = root / "launched"
+    config = {
+        "program": "/bin/sh",
+        "args": ["-c", 'printf launched > "$1"', "fixture", str(marker)],
+        "steps": [{"op": "exit", "code": 0}],
+    }
+    case.write_text(json.dumps(config), encoding="utf-8")
+    assert run(case, 0, command="check") == {"ok": True, "steps": 1}
+    assert not marker.exists(), "check must not start the child"
+
+    config["steps"].insert(0, {"op": "expect", "regex": "["})
+    case.write_text(json.dumps(config), encoding="utf-8")
+    invalid_regex = run(case, 2, command="check")
+    assert invalid_regex["kind"] == "configuration", invalid_regex
+    assert invalid_regex["detail"].startswith("Step 1:"), invalid_regex
+    assert not marker.exists(), "invalid configurations must not start the child"
+
+print("CLI scenarios, validation, diagnostics, deadlines and PTY cleanup verified")
