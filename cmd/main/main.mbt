@@ -31,6 +31,7 @@ async fn run_scenario(scenario : Scenario) -> Unit {
                   let found = session.expect_any(
                     patterns[:],
                     timeout_ms=scenario.step_timeout_ms,
+                    strip_sgr=scenario.strip_sgr,
                   )
                   let choice = choices[found.index]
                   for name, index in choice.captures {

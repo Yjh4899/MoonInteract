@@ -1,0 +1,23 @@
+{
+  "program": "/bin/sh",
+  "args": [
+    "-c",
+    "printf \"Na\\033[32mme\\033[0m? \"; IFS= read -r name; printf \"\\033[1mHello \\033[36m%s\\033[0m!\\n\" \"$name\"; test \"$name\" = MoonBit"
+  ],
+  "strip_sgr": true,
+  "steps": [
+    {
+      "op": "expect",
+      "text": "Name? ",
+      "reply": "MoonBit"
+    },
+    {
+      "op": "expect",
+      "regex": "Hello (MoonBit)!"
+    },
+    {
+      "op": "exit",
+      "code": 0
+    }
+  ]
+}

@@ -285,4 +285,20 @@ with tempfile.TemporaryDirectory() as directory:
         report = run(case, 2, command="check")
         assert report["kind"] == "configuration", report
 
-print("CLI scenarios, captures, JUnit reports, working directories, environments, deadlines and PTY cleanup verified")
+styled = pathlib.Path("examples/styled.json")
+assert run(styled, 0) == {"ok": True, "steps": 3}
+with tempfile.TemporaryDirectory() as directory:
+    case = pathlib.Path(directory) / "style.json"
+    config = json.loads(styled.read_text(encoding="utf-8"))
+    config["strip_sgr"] = "true"
+    case.write_text(json.dumps(config), encoding="utf-8")
+    assert run(case, 2, command="check")["kind"] == "configuration"
+
+    config.pop("strip_sgr")
+    config["step_timeout_ms"] = 300
+    case.write_text(json.dumps(config), encoding="utf-8")
+    report = run(case, 1)
+    assert report["kind"] == "timeout" and report["step"] == 1, report
+    assert "\x1b[32m" in report["output_tail"], report
+
+print("CLI scenarios, styled prompts, captures, JUnit reports, deadlines and PTY cleanup verified")

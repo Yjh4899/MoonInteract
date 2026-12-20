@@ -19,7 +19,7 @@ python3 scripts/check_cli.py
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.7` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.8` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 
@@ -59,6 +59,10 @@ moon run --target native cmd/main -- suite examples/setup.json examples/retry.js
 ~~~
 
 首次使用前，变量必须在所有可能的候选分支中赋值。实际匹配中指定的组没有返回值时，该等待步骤会报告 capture 错误。每个场景有自己的变量，批量执行时互不共享。终端可能回显发送内容，报告可用 --no-output-tail 省略这部分输出。
+
+### 匹配带颜色的提示
+
+把场景的 strip_sgr 设为 true，即可在精确和正则匹配时忽略 ANSI SGR 颜色与样式码。它可处理跨多次读取的 SGR，支持带颜色片段的提示和正则捕获。默认仍按原始字节匹配。终端移动光标、清屏等其他控制序列仍参与匹配，诊断保持原始输入。真实示例见 examples/styled.json。
 
 ## 会话语义
 

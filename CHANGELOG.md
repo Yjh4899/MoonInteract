@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8
+
+- Optionally ignore ANSI SGR styling when matching exact prompts or byte regexes.
+- Preserve raw byte offsets, unread terminal output, and diagnostic tails.
+- Verify colored prompts on a real PTY and exercise split, incomplete, and oversized sequences.
+
 ## 0.1.7
 
 - Save numbered regex captures under scenario variables and send them back in later steps.

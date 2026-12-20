@@ -26,6 +26,7 @@ struct Scenario {
   cwd : String?
   extra_env : Map[String, String]
   inherit_env : Bool
+  strip_sgr : Bool
   steps : Array[Step]
   step_timeout_ms : Int32
   timeout_ms : Int32
@@ -108,6 +109,7 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
       "cwd"? : cwd,
       "env"? : extra_env,
       "inherit_env"? : inherit_env,
+      "strip_sgr"? : strip_sgr,
       "step_timeout_ms"? : step_timeout,
       "timeout_ms"? : timeout,
       ..
@@ -146,7 +148,8 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
     args,
     cwd: read_cwd(cwd, scenario_path),
     extra_env: read_environment(extra_env),
-    inherit_env: read_inherit_env(inherit_env),
+    inherit_env: read_boolean(inherit_env, "inherit_env", true),
+    strip_sgr: read_boolean(strip_sgr, "strip_sgr", false),
     steps,
     step_timeout_ms: read_timeout(step_timeout, 1000),
     timeout_ms: read_timeout(timeout, 10000),
@@ -209,11 +212,11 @@ fn read_environment(value : Json?) -> Map[String, String] raise {
 }
 
 ///|
-fn read_inherit_env(value : Json?) -> Bool raise {
+fn read_boolean(value : Json?, field : String, default : Bool) -> Bool raise {
   match value {
-    None => true
+    None => default
     Some(True) => true
     Some(False) => false
-    _ => raise Invalid("inherit_env must be a boolean")
+    _ => raise Invalid("\{field} must be a boolean")
   }
 }
