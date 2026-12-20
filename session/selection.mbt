@@ -1,0 +1,62 @@
+///|
+pub(all) suberror SelectionError {
+  SelectionTimedOut(Int32, Bytes)
+  SelectionEof(Bytes)
+  SelectionLimit(Int32, Bytes)
+  InvalidSelectionLimit(Int32)
+}
+
+///|
+fn diagnostic_tail(output : Bytes) -> Bytes {
+  let start = if output.length() > 512 { output.length() - 512 } else { 0 }
+  output[start:].to_owned()
+}
+
+///|
+/// Wait for one of several complete patterns. Unread suffixes are preserved.
+/// Matching is performed after each read and is bounded by limit.
+pub async fn Session::expect_any(
+  self : Session,
+  patterns : ArrayView[@prompt.Pattern],
+  timeout_ms~ : Int32 = 1000,
+  limit~ : Int32 = 4096,
+) -> @prompt.PromptMatch {
+  @prompt.validate_patterns(patterns)
+  if timeout_ms <= 0 {
+    raise InvalidDeadline(timeout_ms)
+  }
+  if limit <= 0 || limit > 65536 {
+    raise InvalidSelectionLimit(limit)
+  }
+  let scanned = Buffer()
+  let matched = @async.with_timeout_opt(timeout_ms, async fn() {
+    while true {
+      let room = limit - scanned.length()
+      if room == 0 {
+        raise SelectionLimit(limit, diagnostic_tail(scanned.to_bytes()))
+      }
+      let chunk = if self.unread.length() > 0 {
+        self.unread
+      } else {
+        match self.terminal.read_some(max_len=256) {
+          Some(chunk) => chunk
+          None => raise SelectionEof(diagnostic_tail(scanned.to_bytes()))
+        }
+      }
+      let take = if chunk.length() < room { chunk.length() } else { room }
+      self.unread = chunk[take:].to_owned()
+      scanned.write_bytesview(chunk[:take])
+      let data = scanned.to_bytes()
+      if @prompt.find_prompt(data, patterns) is Some(found) {
+        self.unread = data[found.end:].to_owned() + self.unread
+        return found
+      }
+    }
+    abort("unreachable")
+  })
+  match matched {
+    Some(found) => found
+    None =>
+      raise SelectionTimedOut(timeout_ms, diagnostic_tail(scanned.to_bytes()))
+  }
+}

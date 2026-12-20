@@ -1,0 +1,10 @@
+{
+  "program": "/bin/sh",
+  "args": ["-c", "printf 'Ready'; IFS= read -r line"],
+  "step_timeout_ms": 100,
+  "steps": [
+    {"op":"expect","text":"Ready"},
+    {"op":"expect","text":"Never printed"},
+    {"op":"exit","code":0}
+  ]
+}

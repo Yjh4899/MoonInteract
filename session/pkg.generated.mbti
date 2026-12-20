@@ -2,6 +2,7 @@
 package "Yjh4899/mooninteract/session"
 
 import {
+  "Yjh4899/mooninteract",
   "moonbit-community/pty",
 }
 
@@ -21,6 +22,13 @@ pub(all) suberror InputError {
   EmbeddedLineEnding
 }
 
+pub(all) suberror SelectionError {
+  SelectionTimedOut(Int32, Bytes)
+  SelectionEof(Bytes)
+  SelectionLimit(Int32, Bytes)
+  InvalidSelectionLimit(Int32)
+}
+
 // Types and methods
 pub struct Session {
   terminal : @pty.Pty
@@ -28,6 +36,7 @@ pub struct Session {
 }
 pub async fn Session::assert_exit(Self, expected? : Int32) -> Unit
 pub async fn Session::expect(Self, Bytes, limit? : Int32) -> Unit
+pub async fn Session::expect_any(Self, ArrayView[@mooninteract.Pattern], timeout_ms? : Int32, limit? : Int32) -> @mooninteract.PromptMatch
 pub async fn Session::expect_within(Self, Bytes, timeout_ms~ : Int32, limit? : Int32) -> Unit
 pub fn Session::new(@pty.Pty) -> Self
 pub async fn Session::send_line(Self, Bytes) -> Unit

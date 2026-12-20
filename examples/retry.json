@@ -1,0 +1,11 @@
+{
+  "program": "/bin/sh",
+  "args": ["-c", "printf 'Choice? '; IFS= read -r choice; if [ \"$choice\" != 1 ]; then printf 'Invalid choice\\nChoice? '; IFS= read -r choice; fi; test \"$choice\" = 1 && printf 'Accepted\\n'"],
+  "steps": [
+    {"op":"expect","text":"Choice? ","reply":"bad"},
+    {"op":"expect","text":"Invalid choice"},
+    {"op":"expect","text":"Choice? ","reply":"1"},
+    {"op":"expect","text":"Accepted"},
+    {"op":"exit","code":0}
+  ]
+}

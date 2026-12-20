@@ -1,9 +1,21 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "Yjh4899/mooninteract"
 
+import {
+  "moonbitlang/core/bytes",
+}
+
 // Values
+pub fn find_prompt(Bytes, ArrayView[Pattern]) -> PromptMatch? raise PatternError
+
+pub fn validate_patterns(ArrayView[Pattern]) -> Unit raise PatternError
 
 // Errors
+pub(all) suberror PatternError {
+  InvalidPatterns
+  ZeroWidthMatch
+}
+
 pub(all) suberror PromptError {
   EmptyPrompt
   BufferLimit
@@ -11,6 +23,12 @@ pub(all) suberror PromptError {
 }
 
 // Types and methods
+pub(all) enum Pattern {
+  Exact(Bytes)
+  Regex(@bytes.BytesRegex)
+}
+pub fn Pattern::regex(StringView) -> Self raise
+
 pub struct PromptBuffer {
   needle : Bytes
   fallback : Array[Int32]
@@ -21,6 +39,14 @@ pub struct PromptBuffer {
 }
 pub fn PromptBuffer::feed(Self, Bytes) -> Int32? raise PromptError
 pub fn PromptBuffer::new(Bytes, limit~ : Int32) -> Self raise PromptError
+
+pub struct PromptMatch {
+  index : Int32
+  start : Int32
+  end : Int32
+  content : Bytes
+  groups : Array[Bytes?]
+}
 
 // Type aliases
 

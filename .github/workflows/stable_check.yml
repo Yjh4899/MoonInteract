@@ -1,4 +1,4 @@
-name: Initial review checks
+name: Linux acceptance checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
       - run: moon check --target native --deny-warn
       - run: moon build --target native
       - run: moon test --target native
-      - run: moon run --target native cmd/main
+      - run: python3 scripts/check_cli.py
       - run: |
           moon fmt
           git diff --exit-code

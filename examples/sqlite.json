@@ -1,0 +1,13 @@
+{
+  "program": "sqlite3",
+  "args": [":memory:"],
+  "step_timeout_ms": 3000,
+  "steps": [
+    {"op":"expect","text":"sqlite> ","reply":"CREATE TABLE items(value TEXT);"},
+    {"op":"expect","text":"sqlite> ","reply":"INSERT INTO items VALUES ('moonbit-result');"},
+    {"op":"expect","text":"sqlite> ","reply":"SELECT value FROM items;"},
+    {"op":"expect","regex":"[\\r\\n]moonbit-result[\\r\\n]"},
+    {"op":"expect","text":"sqlite> ","reply":".quit"},
+    {"op":"exit","code":0}
+  ]
+}

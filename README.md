@@ -1,34 +1,44 @@
 # MoonInteract
 
-MoonInteract 为 MoonBit 开发者提供交互式 CLI 测试能力。测试在伪终端中等到真实提示后再输入响应，适用于初始化向导、REPL 和非法输入恢复流程。
+MoonInteract uses a real Linux pseudo-terminal (PTY) to test programs that wait for interactive input. Write a JSON scenario for CI or use the MoonBit session API directly.
 
-## 初审原型
+## 快速开始
 
-当前原型提供线性时间的精确字节匹配、保留同批读取的后续输出、单步等待期限、单行发送与退出码断言。需要 MoonBit 工具链与 Linux C 编译器。在仓库根目录运行：
+在 Linux 上安装 MoonBit 和 C 编译器，从仓库根目录执行：
 
 ```sh
+moon run --target native cmd/main -- run examples/setup.json
+moon run --target native cmd/main -- run examples/timeout.json
 moon check --target native --deny-warn
 moon test --target native
-moon run --target native cmd/main
+python3 scripts/check_cli.py
 ```
 
-演示启动本地 `/bin/sh`，等待名称提示、输入 `MoonBit`，验证问候语和退出码。成功时显示 `PTY smoke test passed`。
+第一个示例按提示回答名称和模板，并以 JSON 报告成功。第二个示例在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。包含敏感信息的程序应使用专用测试数据。
 
-## 项目范围
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.0` 并导入 `Yjh4899/mooninteract/session`。
 
-首个正式版本面向 Linux Native，交付 MoonBit 会话 API 和声明式测试 CLI。计划支持精确及正则匹配、多模式分支、超时与取消、退出状态检查、有限的诊断记录及 CI 报告。运行范围限于本地、经授权的可执行程序。完整终端模拟、全屏 TUI 视觉断言、远程运维和其他操作系统的正式支持均在本期范围之外。
+## 场景格式
 
-设计语义参考 [Pexpect](https://github.com/pexpect/pexpect)（ISC）和 [expectrl](https://github.com/zhiburt/expectrl)（MIT）。原型复用 [moonbit-community/pty](https://mooncakes.io/docs/moonbit-community/pty) 和 [moonbitlang/async](https://mooncakes.io/docs/moonbitlang/async)，代码按 MIT 发布。
+场景包含 `program`、`args` 和 `steps`。项目直接启动指定程序并传递参数。请仅运行自己信任的场景文件。
 
-## 会话 API
+| 操作 | 字段与行为 |
+| --- | --- |
+| `expect` | 用 `text` 或 `regex` 匹配一个提示。可用 `reply` 在命中后发送一行。 |
+| `expect_any` | `choices` 中列出 1 到 32 项提示及各自可选的 `reply`。 |
+| `send` | 用 `text` 发送一行。 |
+| `exit` | 用 `code` 断言退出状态。每个场景都以此步骤结束。 |
 
-在 Linux Native 中通过 PTY 库的作用域管理子进程，在回调内创建会话并逐步交互。
+`step_timeout_ms` 默认 1000，`timeout_ms` 默认 10000。前者约束单次提示匹配，后者约束整个场景，包括等待进程退出。端到端检查覆盖初始化向导、错误输入后的重新询问、超时和无效配置。仓库还提供 SQLite Shell 示例，运行前需安装 `sqlite3`。
 
-1. 用 Session::new 绑定已有 PTY。
-2. 用 expect 或 expect_within 等待提示。limit 限制本次匹配可以扫描的终端字节数，匹配成功后剩余字节供下一次等待。
-3. 用 send_line 提交一行文本。输入由调用方提供，内容中的换行符会被拒绝。
-4. 用 assert_exit 核对退出码。先消费预期输出，再等待退出。
+## 会话语义
 
-每个会话按顺序使用。PTY 的输出合并了标准输出、标准错误和可能出现的输入回显。等待超时或出现读取错误时，已经扫描的前缀可能被消费。再次等待从尚未读取的数据开始。调用方应在 PTY 回调作用域内完成会话。
+在 `@pty.with_pty` 回调内用 `Session::new` 创建会话。依次调用 `expect`、`expect_within` 或 `expect_any` 等待提示，调用 `send_line` 输入，最后通过 `assert_exit` 检查退出码。回调负责 PTY 的生命周期。每个会话按顺序调用，支持多个独立 PTY 会话。
 
-Ubuntu CI 验证真实 PTY 上的多轮向导、最后一段输出与 EOF、退出码不符、等待超时，再运行快速开始演示。匹配器的纯逻辑也可用 moon test --target wasm-gc 复现。
+精确单模式匹配使用增量前缀表，内存与提示长度相关。多模式与正则在有界窗口上匹配。每次读取后选起始字节最早的完整匹配，起点相同时按声明顺序，保留命中后的字节供后续步骤使用。正则针对字节工作，返回最多 16 个编号捕获槽，拒绝零宽匹配。若提示存在前缀重叠，请为协议选择完整分隔符，因为较短模式可先于更长模式变得完整。失败后已扫描的字节视为已消费。PTY 合并标准输出、标准错误和终端回显。
+
+发布范围为 Linux Native 和本地程序交互。完整终端模拟、全屏 TUI 视觉验证和远程运维属于其他工具的职责。
+
+## 来源与许可证
+
+项目使用 MIT 许可证。交互语义参考 [Pexpect](https://github.com/pexpect/pexpect)（ISC）及 [expectrl](https://docs.rs/expectrl/)（MIT），使用 [moonbit-community/pty](https://mooncakes.io/docs/moonbit-community/pty) 和 [moonbitlang/async](https://mooncakes.io/docs/moonbitlang/async)（Apache-2.0）。正则使用 MoonBit 标准库的字节正则引擎。

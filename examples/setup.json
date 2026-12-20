@@ -1,0 +1,15 @@
+{
+  "program": "/bin/sh",
+  "args": ["-c", "printf 'Name? '; IFS= read -r name; printf 'Template (cli/web)? '; IFS= read -r template; printf 'Created %s using %s\\n' \"$name\" \"$template\"; test \"$name:$template\" = demo:cli"],
+  "step_timeout_ms": 2000,
+  "steps": [
+    {"op":"expect","text":"Name? "},
+    {"op":"send","text":"demo"},
+    {"op":"expect_any","choices":[
+      {"text":"Template (gui)? ","reply":"gui"},
+      {"text":"Template (cli/web)? ","reply":"cli"}
+    ]},
+    {"op":"expect","regex":"Created (demo) using (cli)"},
+    {"op":"exit","code":0}
+  ]
+}
