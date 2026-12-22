@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.15
+
+- Publish a standalone Linux x86-64 CLI archive with examples, schema, licenses, and build metadata.
+- Run the packaged binary outside the repository without relying on MoonBit in PATH.
+- Verify the ten passing examples and the expected timeout from the extracted release archive.
+
 ## 0.1.14
 
 - Configure the initial PTY dimensions and resize the session during a scenario.

@@ -2,6 +2,10 @@
 
 仓库面向 Linux Native。需要 MoonBit、C 编译器、Python 3 和 SQLite 命令行程序。GitHub Actions 的 Linux acceptance checks 使用相同的入口。
 
+## 使用发布包快速验收
+
+Linux x86-64 下可以下载并解包 Release 中的 mooninteract-linux-x86_64.tar.gz，直接调用 mooninteract。CI 会在独立目录解包，用受限 PATH 运行所有样例，并验证预期超时。需要了解兼容性或复现归档时，见[验收包说明](bundle.md)。
+
 ## 在干净环境复现
 
 ```sh

@@ -37,6 +37,13 @@ jobs:
           name: mooninteract-benchmark
           path: mooninteract-benchmark.json
           if-no-files-found: error
+      - name: Build and verify standalone Linux archive
+        run: python3 scripts/package_linux.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: mooninteract-linux-x86_64
+          path: mooninteract-linux-x86_64.tar.gz
+          if-no-files-found: error
       - run: |
           moon fmt
           git diff --exit-code

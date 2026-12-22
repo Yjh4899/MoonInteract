@@ -4,6 +4,8 @@ MoonInteract uses a real Linux pseudo-terminal (PTY) to test programs that wait 
 
 [验收复现指南](docs/acceptance.md) · [版本记录](CHANGELOG.md) · [匹配器基准测试](docs/benchmark.md)
 
+Linux x86-64 可以从 [GitHub Release](https://github.com/Yjh4899/MoonInteract/releases/latest) 下载免工具链的验收包。解包后可直接运行 CLI；包中附带示例、Schema、构建环境和依赖许可证。详见[验收包说明](docs/bundle.md)。
+
 ## 快速开始
 
 在 Linux 上安装 MoonBit 和 C 编译器，从仓库根目录执行：
@@ -19,7 +21,7 @@ python3 scripts/check_cli.py
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.14` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.15` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 

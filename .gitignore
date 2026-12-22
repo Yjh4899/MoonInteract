@@ -6,3 +6,4 @@ target
 .moonagent/
 /mooninteract-junit.xml
 /mooninteract-benchmark.json
+/mooninteract-linux-x86_64.tar.gz
