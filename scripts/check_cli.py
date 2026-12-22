@@ -336,7 +336,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert malformed["kind"] == "configuration" and sample not in json.dumps(malformed)
     assert not sentinel.exists(), "invalid input must fail before process startup"
     report = invoke(
-        ["suite", "--junit", str(junit_path), str(scenario_path)], 1,
+        ["suite", "--trace", "--junit", str(junit_path), str(scenario_path)], 1,
         env={**no_value, source_name: sample},
     )
     assert sentinel.exists(), "valid input must run the scenario"
@@ -344,6 +344,8 @@ with tempfile.TemporaryDirectory() as directory:
     assert failure["kind"] == "exit" and failure["detail"] == "Expected 0, got 7", failure
     assert failure["output_tail"] is None and sample not in json.dumps(report), report
     assert sample not in junit_path.read_text(encoding="utf-8")
+    assert [event["status"] for event in failure["trace"]] == ["passed", "passed", "failed"]
+    assert json.loads(ET.parse(junit_path).find("testcase/failure").text)["trace"] == failure["trace"]
 
     conflict = {**config, "env": {source_name: "conflict"}}
     scenario_path.write_text(json.dumps(conflict), encoding="utf-8")
@@ -447,4 +449,21 @@ with tempfile.TemporaryDirectory() as directory:
     invalid = run(case, 2, command="check")
     assert "Step 2" in invalid["detail"] and "rows" in invalid["detail"], invalid
 
-print("CLI scenarios, terminal resize, terminal keys, bounded config reads and PTY cleanup verified")
+trace = run("examples/setup.json", 0, "--trace")["trace"]
+assert [item["operation"] for item in trace] == ["wait", "send", "wait", "wait", "exit"]
+assert [item["status"] for item in trace] == ["passed"] * 5
+assert trace[2] == {"step": 3, "operation": "wait", "status": "passed", "selected_choice": 2}
+
+failed = run("examples/timeout.json", 1, "--trace", "--no-output-tail")
+assert [item["status"] for item in failed["trace"]] == ["passed", "failed"]
+assert "selected_choice" not in failed["trace"][1]
+assert failed["step"] == 2 and failed["output_tail"] is None
+
+with tempfile.TemporaryDirectory() as directory:
+    not_found = pathlib.Path(directory) / "missing.json"
+    suite = invoke(["suite", "--trace", "examples/timeout.json", str(not_found), "examples/resize.json"], 2)
+    assert suite["cases"][0]["report"]["trace"][1]["status"] == "failed"
+    assert suite["cases"][1]["report"]["trace"] == []
+    assert suite["cases"][2]["report"]["trace"][1]["operation"] == "resize"
+
+print("CLI scenarios, step traces, terminal resize, bounded config reads and PTY cleanup verified")

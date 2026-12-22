@@ -21,7 +21,7 @@ python3 scripts/check_cli.py
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.15` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.16` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 
@@ -34,6 +34,12 @@ moon run --target native cmd/main -- suite examples/setup.json examples/retry.js
 按传入顺序运行 1 到 64 个场景。每个场景各自管理 PTY，前一个场景失败时，后续场景仍会执行。最终输出一行 JSON，含 passed、failed、invalid，以及逐项的路径、退出码和报告。全部通过时退出 0，有运行失败时退出 1，存在无效或无法读取的场景时退出 2。在 suite 后加 --no-output-tail 可以省略每项报告里的终端输出。
 
 需要导入 CI 测试结果界面时，在文件列表前加 --junit REPORT.xml。退出码 1 的场景记为 failure，无效文件记为 error。JSON 仍写到标准输出。报告路径必须是新文件，写入失败时 JSON 带有 report_error，进程退出 2。--no-output-tail 同时作用于 JSON 和 XML。
+
+### 查看步骤追踪
+
+使用 run SCENARIO.json --trace 或 suite --trace SCENARIO.json ...。JSON 增加 trace，按实际开始顺序记录步骤编号、操作、结果和已命中的候选编号。编号从 1 开始。整场超时时，正在执行的步骤标记为 interrupted。未开始的步骤不出现在报告中。
+
+追踪只记录元数据。终端输出尾部仍由原有诊断规则和 --no-output-tail 控制。JUnit 的失败详情会保留对应场景的追踪。
 
 ## 场景格式
 

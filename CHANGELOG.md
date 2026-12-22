@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.16
+
+- Add opt-in step traces for single scenarios and suites, with selected prompt alternatives.
+- Distinguish failed steps from steps interrupted by the whole-scenario deadline.
+- Verify trace output in JSON, JUnit failure details, and the standalone Linux archive.
+
 ## 0.1.15
 
 - Publish a standalone Linux x86-64 CLI archive with examples, schema, licenses, and build metadata.

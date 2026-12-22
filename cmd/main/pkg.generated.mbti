@@ -21,6 +21,8 @@ type SuiteCase
 
 type TerminalSize
 
+type TraceStep
+
 type WaitStep
 
 // Type aliases

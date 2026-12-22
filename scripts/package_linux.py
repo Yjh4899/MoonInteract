@@ -63,7 +63,8 @@ def verify(archive, destination):
     setup = str(bundle / "examples/setup.json")
     empty_env = {"PATH": "", "MOONINTERACT_TEST_INPUT": "demo-fixture"}
     assert json.loads(run([cli, "check", setup], cwd=destination, env=empty_env))["ok"]
-    assert json.loads(run([cli, "run", setup], cwd=destination, env=empty_env))["ok"]
+    setup_result = json.loads(run([cli, "run", setup, "--trace"], cwd=destination, env=empty_env))
+    assert setup_result["ok"] and setup_result["trace"][2]["selected_choice"] == 2
 
     tools_dir = destination / "example-tools"
     tools_dir.mkdir()

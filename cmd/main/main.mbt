@@ -6,7 +6,11 @@ suberror ScenarioFailed {
 }
 
 ///|
-async fn run_scenario(scenario : Scenario, inputs : PreparedInputs) -> Unit {
+async fn run_scenario(
+  scenario : Scenario,
+  inputs : PreparedInputs,
+  trace : Array[TraceStep]?,
+) -> Unit {
   @async.with_timeout(
     scenario.timeout_ms,
     async fn() {
@@ -22,6 +26,7 @@ async fn run_scenario(scenario : Scenario, inputs : PreparedInputs) -> Unit {
           let session = @session.Session::new(pty)
           let captured : Map[String, Bytes] = Map([])
           for i, step in scenario.steps {
+            let trace_step = TraceStep::begin(trace, i + 1, step)
             let expected = match step {
               Wait(wait) => wait.choices.map(choice => choice.description)
               _ => []
@@ -36,6 +41,9 @@ async fn run_scenario(scenario : Scenario, inputs : PreparedInputs) -> Unit {
                     limit=wait.scan_limit,
                     strip_sgr=scenario.strip_sgr,
                   )
+                  if trace_step is Some(event) {
+                    event.selected_choice = Some(found.index + 1)
+                  }
                   let choice = wait.choices[found.index]
                   for name, index in choice.captures {
                     match found.groups[index - 1] {
@@ -56,7 +64,15 @@ async fn run_scenario(scenario : Scenario, inputs : PreparedInputs) -> Unit {
                   session.finish(expected=code, output_limit=limit)
               }
             } catch {
-              error => raise StepFailed(i + 1, expected, error)
+              error => {
+                if trace_step is Some(event) {
+                  event.status = "failed"
+                }
+                raise StepFailed(i + 1, expected, error)
+              }
+            }
+            if trace_step is Some(event) {
+              event.status = "passed"
             }
           }
         },
@@ -121,31 +137,48 @@ fn failure(
 async fn evaluate_file(
   path : String,
   run~ : Bool,
+  trace_enabled~ : Bool,
   include_tail~ : Bool,
 ) -> (Int32, Json) {
+  let trace : Array[TraceStep]? = if trace_enabled { Some([]) } else { None }
   let scenario = parse_scenario(read_scenario_file(path), path) catch {
-    Invalid(_) as error => return (2, failure(error, false))
-    error => return (2, failure(Invalid("\{error}"), false))
+    Invalid(_) as error => return (2, with_trace(failure(error, false), trace))
+    error => return (2, with_trace(failure(Invalid("\{error}"), false), trace))
   }
   if run {
     let inputs = prepare_inputs(scenario) catch {
-      error => return (2, failure(error, false))
+      error => return (2, with_trace(failure(error, false), trace))
     }
     let private_input = inputs.lines.length() > 0
-    run_scenario(scenario, inputs) catch {
-      error =>
+    run_scenario(scenario, inputs, trace) catch {
+      error => {
+        if error is ScenarioTimedOut(_) &&
+          trace is Some(events) &&
+          events.last() is Some(event) &&
+          event.status != "passed" {
+          event.status = "interrupted"
+        }
         return (
           1,
-          failure(error, include_tail && !private_input, private_input~),
+          with_trace(
+            failure(error, include_tail && !private_input, private_input~),
+            trace,
+          ),
         )
+      }
     }
   }
-  (0, { "ok": true, "steps": scenario.steps.length() })
+  (0, with_trace({ "ok": true, "steps": scenario.steps.length() }, trace))
 }
 
 ///|
-async fn execute_file(path : String, run~ : Bool, include_tail~ : Bool) -> Unit {
-  let (code, report) = evaluate_file(path, run~, include_tail~)
+async fn execute_file(
+  path : String,
+  run~ : Bool,
+  include_tail~ : Bool,
+  trace_enabled~ : Bool = false,
+) -> Unit {
+  let (code, report) = evaluate_file(path, run~, include_tail~, trace_enabled~)
   println(report.stringify())
   if code != 0 {
     @env.exit(code)
@@ -157,6 +190,7 @@ async fn execute_suite(
   paths : ArrayView[String],
   include_tail~ : Bool,
   junit~ : String?,
+  trace_enabled~ : Bool,
 ) -> Unit {
   if paths.length() == 0 || paths.length() > 64 {
     usage_error()
@@ -166,7 +200,12 @@ async fn execute_suite(
   let mut failed = 0
   let mut invalid = 0
   for path in paths {
-    let (code, report) = evaluate_file(path, run=true, include_tail~)
+    let (code, report) = evaluate_file(
+      path,
+      run=true,
+      include_tail~,
+      trace_enabled~,
+    )
     match code {
       0 => passed += 1
       1 => failed += 1
@@ -210,8 +249,8 @@ async fn execute_suite(
 ///|
 let usage : String =
   #|Usage: mooninteract check SCENARIO.json
-  #|       mooninteract run SCENARIO.json [--no-output-tail]
-  #|       mooninteract suite [--no-output-tail] [--junit REPORT.xml] [--] SCENARIO.json ...
+  #|       mooninteract run SCENARIO.json [--no-output-tail] [--trace]
+  #|       mooninteract suite [--no-output-tail] [--trace] [--junit REPORT.xml] [--] SCENARIO.json ...
 
 ///|
 fn usage_error() -> Unit {
@@ -224,9 +263,7 @@ fn usage_error() -> Unit {
 async fn main {
   match @env.args()[:] {
     [_, "check", path] => execute_file(path, run=false, include_tail=false)
-    [_, "run", path] => execute_file(path, run=true, include_tail=true)
-    [_, "run", path, "--no-output-tail"] =>
-      execute_file(path, run=true, include_tail=false)
+    [_, "run", path, .. flags] => execute_run(path, flags)
     [_, "suite", .. args] => parse_suite_args(args)
     [_, "--help"] => println(usage)
     _ => usage_error()
@@ -237,6 +274,7 @@ async fn main {
 async fn parse_suite_args(args : ArrayView[String]) -> Unit {
   let mut include_tail = true
   let mut junit = None
+  let mut trace_enabled = false
   let mut i = 0
   while i < args.length() {
     match args[i] {
@@ -246,6 +284,10 @@ async fn parse_suite_args(args : ArrayView[String]) -> Unit {
       }
       "--no-output-tail" => {
         include_tail = false
+        i += 1
+      }
+      "--trace" => {
+        trace_enabled = true
         i += 1
       }
       "--junit" => {
@@ -262,5 +304,19 @@ async fn parse_suite_args(args : ArrayView[String]) -> Unit {
       _ => break
     }
   }
-  execute_suite(args[i:], include_tail~, junit~)
+  execute_suite(args[i:], include_tail~, junit~, trace_enabled~)
+}
+
+///|
+async fn execute_run(path : String, flags : ArrayView[String]) -> Unit {
+  let mut include_tail = true
+  let mut trace_enabled = false
+  for flag in flags {
+    match flag {
+      "--no-output-tail" => include_tail = false
+      "--trace" => trace_enabled = true
+      _ => usage_error()
+    }
+  }
+  execute_file(path, run=true, include_tail~, trace_enabled~)
 }

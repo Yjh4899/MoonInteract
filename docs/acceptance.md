@@ -74,6 +74,10 @@ XML 的 tests、failures 和 errors 应分别为 10、0、0。把超时场景和
 
 仓库提供 [JSON Schema](../schema/scenario.schema.json)。Ubuntu CI 用 Schema 与 MoonInteract 的 check 逐个检查仓库示例，并核对两种校验对无效结构的结果。check 额外检查退出步骤位置、正则能否编译和捕获变量的赋值路径。场景文件上限为 1 MiB，读取阶段会拒绝超限文件和无效 UTF-8。
 
+## 复现步骤追踪
+
+在初始化向导后加 --trace，第三步应显示 selected_choice 为 2，五个步骤均通过。超时示例只记录前两步，第二步为 failed。批量运行中无法读取的文件可看到空追踪，之后的文件仍照常执行。
+
 ## 性能复现
 
 用 python3 scripts/benchmark.py 执行匹配器基准。GitHub Actions 提供 mooninteract-benchmark 工件，含原始样本和执行环境。详见[基准测试指南](benchmark.md)。
