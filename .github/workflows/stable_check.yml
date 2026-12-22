@@ -37,6 +37,18 @@ jobs:
           name: mooninteract-benchmark
           path: mooninteract-benchmark.json
           if-no-files-found: error
+      - run: |
+          moon fmt
+          git diff --exit-code
+
+  bundle:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - run: moon update
+      - run: command -v sqlite3 || (sudo apt-get update && sudo apt-get install -y sqlite3)
       - name: Build and verify standalone Linux archive
         run: python3 scripts/package_linux.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -44,6 +56,3 @@ jobs:
           name: mooninteract-linux-x86_64
           path: mooninteract-linux-x86_64.tar.gz
           if-no-files-found: error
-      - run: |
-          moon fmt
-          git diff --exit-code
