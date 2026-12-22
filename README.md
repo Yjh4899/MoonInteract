@@ -8,15 +8,16 @@ Linux x86-64 可以从 [GitHub Release](https://github.com/Yjh4899/MoonInteract/
 
 ## 快速开始
 
-在 Linux 上安装 MoonBit 和 C 编译器，从仓库根目录执行：
+在 Linux 上安装 MoonBit 和 C 编译器。完整 CLI 测试还需要 Python 3 和 sqlite3。首次克隆后从仓库根目录执行下列命令，最后一条故意触发超时，预期退出码为 1。
 
 ```sh
+moon update
 moon run --target native cmd/main -- check examples/setup.json
 moon run --target native cmd/main -- run examples/setup.json
-moon run --target native cmd/main -- run examples/timeout.json
 moon check --target native --deny-warn
 moon test --target native
 python3 scripts/check_cli.py
+moon run --target native cmd/main -- run examples/timeout.json --trace
 ```
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。

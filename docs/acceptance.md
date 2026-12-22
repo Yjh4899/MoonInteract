@@ -1,14 +1,28 @@
 # MoonInteract 验收指南
 
-仓库面向 Linux Native。需要 MoonBit、C 编译器、Python 3 和 SQLite 命令行程序。GitHub Actions 的 Linux acceptance checks 使用相同的入口。
+仓库面向 Linux Native。发布包可直接运行，源码构建需要 MoonBit 和 C 编译器。完整示例还需 Python 3 和 SQLite 命令行程序。
 
 ## 使用发布包快速验收
 
 Linux x86-64 下可以下载并解包 Release 中的 mooninteract-linux-x86_64.tar.gz，直接调用 mooninteract。CI 会在独立目录解包，用受限 PATH 运行所有样例，并验证预期超时。需要了解兼容性或复现归档时，见[验收包说明](bundle.md)。
 
-## 在干净环境复现
+在空目录执行以下命令。最后一条预期退出 1，报告应包含第 2 步、`timeout`、`Never printed` 和状态 `failed`。
 
 ```sh
+curl -fsSL -o mooninteract-linux-x86_64.tar.gz https://github.com/Yjh4899/MoonInteract/releases/latest/download/mooninteract-linux-x86_64.tar.gz
+tar -xzf mooninteract-linux-x86_64.tar.gz
+cd mooninteract-linux-x86_64
+./mooninteract check examples/setup.json
+./mooninteract run examples/setup.json --trace
+./mooninteract run examples/timeout.json --trace
+```
+
+[发布包验收记录](https://github.com/Yjh4899/MoonInteract/actions/workflows/release_check.yml) 使用公开下载地址和包内示例。可在解包目录执行[十场景 JUnit 命令](bundle.md)，再运行 `python3 /path/to/MoonInteract/scripts/check_release.py`，将路径替换为本地仓库位置。
+
+## 在干净环境从源码复现
+
+```sh
+moon update
 moon check --target native --deny-warn
 moon build --target native
 moon test --target native
@@ -29,6 +43,13 @@ python3 scripts/check_cli.py
 预检可执行 moon run --target native cmd/main -- check examples/setup.json。CI 验证此入口会检查正则和步骤，且始终跳过进程启动。
 
 将表中的参数接在 `moon run --target native cmd/main --` 后面。加上 `--no-output-tail` 时，失败报告的 `output_tail` 为 `null`。
+
+## 申报场景与验证依据
+
+- **初始化向导**。包内 setup 示例核对提示、分支、输出和退出码。[发布包检查脚本](../scripts/check_release.py) 复用相同步骤驱动写文件的向导，在临时目录逐字节比对 project.conf 的两行内容 `name=demo` 和 `template=cli`，包括末尾换行。
+- **SQLite Shell**。[SQLite 场景](../examples/sqlite.json) 在内存库中建表、插入、查询，匹配独立结果行以排除 SQL 输入回显，最后用 .quit 退出。
+- **输入校验与停顿**。[重试场景](../examples/retry.json) 依次验证非法输入、重新提示和接受有效选项。[超时场景](../examples/timeout.json) 让子进程在发出 Ready 后等待输入，验证第二次等待的失败诊断。
+- **会话边界**。[匹配测试](../mooninteract_test.mbt) 覆盖分块读取，[候选测试](../patterns_test.mbt) 覆盖捕获与顺序，[会话测试](../session/session_test.mbt) 覆盖剩余字节、EOF 和退出状态。[CLI 集成测试](../scripts/check_cli.py) 检查整场超时取消后直接子进程已回收，以及诊断输出限制和退出码。
 
 ## 一次运行十个验收场景
 

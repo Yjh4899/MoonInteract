@@ -1,0 +1,33 @@
+name: Public release acceptance
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: command -v sqlite3 || (sudo apt-get update && sudo apt-get install -y sqlite3)
+      - name: Download published archive and replay the review guide
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd "$RUNNER_TEMP"
+          archive=mooninteract-linux-x86_64.tar.gz
+          release="https://github.com/$GITHUB_REPOSITORY/releases"
+          url="$release/latest/download"
+          if [ -n "$TAG" ]; then url="$release/download/$TAG"; fi
+          curl -fsSL --retry 3 -o "$archive" "$url/$archive"
+          sha256sum "$archive"
+          tar -xzf "$archive"
+          cd mooninteract-linux-x86_64
+          ./mooninteract check examples/setup.json
+          ./mooninteract run examples/setup.json
+          MOONINTERACT_TEST_INPUT=demo-fixture ./mooninteract suite --junit acceptance.xml examples/setup.json examples/retry.json examples/sqlite.json examples/workdir.json examples/capture.json examples/styled.json examples/private-input.json examples/noisy-startup.json examples/eof.json examples/resize.json
+          python3 "$GITHUB_WORKSPACE/scripts/check_release.py"
