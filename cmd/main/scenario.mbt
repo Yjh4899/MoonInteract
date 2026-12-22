@@ -19,12 +19,19 @@ struct WaitStep {
 }
 
 ///|
+struct TerminalSize {
+  rows : Int32
+  cols : Int32
+}
+
+///|
 enum Step {
   Wait(WaitStep)
   Send(Bytes)
   SendCapture(String)
   SendEnvironment(String)
   SendKey(@session.TerminalKey)
+  Resize(TerminalSize)
   Exit(Int32, Int32)
 }
 
@@ -33,6 +40,7 @@ struct Scenario {
   program : String
   args : Array[StringView]
   cwd : String?
+  terminal : TerminalSize?
   extra_env : Map[String, String]
   inherit_env : Bool
   strip_sgr : Bool
@@ -92,6 +100,7 @@ fn parse_step(value : Json, default_timeout : Int32) -> Step raise {
         default_timeout,
       )
     { "op": String("send"), .. } => parse_send(value)
+    { "op": String("resize"), .. } => Resize(parse_terminal_size(value))
     {
       "op": String("exit"),
       "code": Number(code, ..),
@@ -99,7 +108,10 @@ fn parse_step(value : Json, default_timeout : Int32) -> Step raise {
       ..
     } if code >= 0.0 && code <= 255.0 && code.to_int().to_double() == code =>
       Exit(code.to_int(), read_exit_limit(limit))
-    _ => raise Invalid("Invalid step. Use expect, expect_any, send, or exit")
+    _ =>
+      raise Invalid(
+        "Invalid step. Use expect, expect_any, send, resize, or exit",
+      )
   }
 }
 
@@ -127,7 +139,7 @@ fn read_positive_int(
   fallback : Int32,
   maximum : Int32,
   field : String,
-) -> Int32 raise {
+) -> Int32 raise ConfigError {
   match value {
     None => fallback
     Some(Number(number, ..)) if number >= 1.0 &&
@@ -146,6 +158,7 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
       "args": Array(raw_args),
       "steps": Array(raw_steps),
       "cwd"? : cwd,
+      "terminal"? : terminal,
       "env"? : extra_env,
       "inherit_env"? : inherit_env,
       "strip_sgr"? : strip_sgr,
@@ -191,6 +204,7 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
     program,
     args,
     cwd: read_cwd(cwd, scenario_path),
+    terminal: terminal.map(value => parse_terminal_size(value)),
     extra_env,
     inherit_env: read_boolean(inherit_env, "inherit_env", true),
     strip_sgr: read_boolean(strip_sgr, "strip_sgr", false),
@@ -304,5 +318,16 @@ fn parse_terminal_key(name : String) -> @session.TerminalKey raise ConfigError {
       raise Invalid(
         "key must be enter, tab, escape, backspace, ctrl_c, or ctrl_d",
       )
+  }
+}
+
+///|
+fn parse_terminal_size(value : Json) -> TerminalSize raise ConfigError {
+  guard value is { "rows": rows, "cols": cols, .. } else {
+    raise Invalid("Terminal size requires rows and cols")
+  }
+  {
+    rows: read_positive_int(Some(rows), 24, 65535, "rows"),
+    cols: read_positive_int(Some(cols), 80, 65535, "cols"),
   }
 }

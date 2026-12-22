@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.14
+
+- Configure the initial PTY dimensions and resize the session during a scenario.
+- Verify that a real child observes the new dimensions after a window-change signal.
+- Validate dimension bounds in the scenario schema, CLI, and session API.
+
 ## 0.1.13
 
 - Send six common terminal keys from scenario files or the session API, without appending a newline.

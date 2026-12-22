@@ -40,6 +40,9 @@ invalid = [
     {**base, "env": {"BAD=NAME": "value"}},
     {**base, "steps": [{"op": "send", "key": "ctrl_z"}, *base["steps"]]},
     {**base, "steps": [{"op": "send", "key": "enter", "text": "x"}, *base["steps"]]},
+    {**base, "terminal": {"rows": 24}},
+    {**base, "terminal": {"rows": 24, "cols": 65536}},
+    {**base, "steps": [{"op": "resize", "rows": 0, "cols": 80}, *base["steps"]]},
     {**base, "strip_sgr": "yes"},
 ]
 

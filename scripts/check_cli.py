@@ -437,4 +437,14 @@ print(data.hex(), flush=True)
     case.write_text(json.dumps(config), encoding="utf-8")
     assert run(case, 2, command="check")["detail"].startswith("Step 2:")
 
-print("CLI scenarios, terminal keys, bounded config reads, deadlines and PTY cleanup verified")
+resize = pathlib.Path("examples/resize.json")
+assert run(resize, 0) == {"ok": True, "steps": 4}
+with tempfile.TemporaryDirectory() as directory:
+    case = pathlib.Path(directory) / "resize.json"
+    config = json.loads(resize.read_text(encoding="utf-8"))
+    config["steps"][1]["rows"] = 0
+    case.write_text(json.dumps(config), encoding="utf-8")
+    invalid = run(case, 2, command="check")
+    assert "Step 2" in invalid["detail"] and "rows" in invalid["detail"], invalid
+
+print("CLI scenarios, terminal resize, terminal keys, bounded config reads and PTY cleanup verified")

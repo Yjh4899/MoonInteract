@@ -1,0 +1,30 @@
+{
+  "program": "python3",
+  "args": [
+    "resize_probe.py"
+  ],
+  "cwd": "fixtures",
+  "terminal": {
+    "rows": 24,
+    "cols": 80
+  },
+  "steps": [
+    {
+      "op": "expect",
+      "text": "initial 24x80"
+    },
+    {
+      "op": "resize",
+      "rows": 41,
+      "cols": 132
+    },
+    {
+      "op": "expect",
+      "text": "resized 41x132"
+    },
+    {
+      "op": "exit",
+      "code": 0
+    }
+  ]
+}

@@ -19,7 +19,7 @@ python3 scripts/check_cli.py
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.13` 并导入 `Yjh4899/mooninteract/session`。
+从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.14` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 
@@ -81,6 +81,10 @@ MOONINTERACT_TEST_INPUT=demo-fixture moon run --target native cmd/main -- run ex
 ### 发送单个终端按键
 
 send 支持填写 key，可选 enter、tab、escape、backspace、ctrl_c、ctrl_d。按键发送后不追加换行，实际效果取决于子程序的终端模式。例如，在默认 Linux 行模式下，空行处的 Ctrl+D 使 read 返回 EOF。examples/eof.json 用它结束一个逐行读取的程序。
+
+### 配置终端尺寸
+
+场景可用 "terminal": {"rows": 24, "cols": 80} 设置初始尺寸。进程运行中可用 {"op": "resize", "rows": 41, "cols": 132} 调整。rows 与 cols 都是 1 到 65535 的整数。下一步可等待子进程输出，确认它已处理尺寸变化。examples/resize.json 同时检查初始尺寸和窗口变化信号。
 
 ## 会话语义
 

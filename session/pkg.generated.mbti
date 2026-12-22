@@ -35,6 +35,10 @@ pub(all) suberror SelectionError {
   InvalidSelectionLimit(Int32)
 }
 
+pub(all) suberror TerminalSizeError {
+  InvalidTerminalSize(rows~ : Int32, cols~ : Int32)
+}
+
 // Types and methods
 pub struct Session {
   terminal : @pty.Pty
@@ -46,6 +50,7 @@ pub async fn Session::expect_any(Self, ArrayView[@mooninteract.Pattern], timeout
 pub async fn Session::expect_within(Self, Bytes, timeout_ms~ : Int32, limit? : Int32) -> Unit
 pub async fn Session::finish(Self, expected? : Int32, output_limit? : Int32) -> Unit
 pub fn Session::new(@pty.Pty) -> Self
+pub fn Session::resize(Self, rows~ : Int32, cols~ : Int32) -> Unit raise
 pub async fn Session::send_key(Self, TerminalKey) -> Unit
 pub async fn Session::send_line(Self, Bytes) -> Unit
 

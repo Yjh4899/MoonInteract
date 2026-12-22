@@ -14,6 +14,8 @@ async fn run_scenario(scenario : Scenario, inputs : PreparedInputs) -> Unit {
         scenario.program,
         scenario.args[:],
         cwd?=scenario.cwd.map(dir => dir[:]),
+        rows?=scenario.terminal.map(size => size.rows),
+        cols?=scenario.terminal.map(size => size.cols),
         extra_env=inputs.child_env,
         inherit_env=inputs.inherit_env,
         async fn(pty) {
@@ -49,6 +51,7 @@ async fn run_scenario(scenario : Scenario, inputs : PreparedInputs) -> Unit {
                 SendCapture(name) => session.send_line(captured[name])
                 SendEnvironment(name) => session.send_line(inputs.lines[name])
                 SendKey(key) => session.send_key(key)
+                Resize(size) => session.resize(rows=size.rows, cols=size.cols)
                 Exit(code, limit) =>
                   session.finish(expected=code, output_limit=limit)
               }

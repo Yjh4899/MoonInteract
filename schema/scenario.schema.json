@@ -70,6 +70,9 @@
           },
           {
             "$ref": "#/$defs/exit"
+          },
+          {
+            "$ref": "#/$defs/resize"
           }
         ]
       },
@@ -78,6 +81,9 @@
       },
       "minContains": 1,
       "maxContains": 1
+    },
+    "terminal": {
+      "$ref": "#/$defs/terminalSize"
     }
   },
   "$defs": {
@@ -373,6 +379,42 @@
           "maximum": 16777216
         }
       }
+    },
+    "terminalSize": {
+      "type": "object",
+      "required": [
+        "rows",
+        "cols"
+      ],
+      "properties": {
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    },
+    "resize": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/terminalSize"
+        },
+        {
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "resize"
+            }
+          }
+        }
+      ]
     }
   }
 }
