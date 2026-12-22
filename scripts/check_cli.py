@@ -51,8 +51,9 @@ with tempfile.TemporaryDirectory() as directory:
         "step_timeout_ms": 5000,
     }
     scenario_path.write_text(json.dumps(scenario), encoding="utf-8")
-    failure = run(scenario_path, 1, "--no-output-tail")
+    failure = run(scenario_path, 1, "--no-output-tail", "--trace")
     assert failure["kind"] == "scenario_timeout", failure
+    assert failure["trace"] == [{"step": 1, "operation": "wait", "status": "interrupted"}], failure
 
     pid = int(pid_path.read_text(encoding="utf-8"))
     try:
