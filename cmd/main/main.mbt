@@ -93,6 +93,12 @@ fn failure(
     _ => (None, [], error)
   }
   let (kind, detail, output) = match reason {
+    @prompt.ZeroWidthMatch =>
+      (
+        "configuration",
+        "Regex matched zero bytes. Require a consuming prompt",
+        None,
+      )
     @session.SelectionTimedOut(ms, tail) =>
       ("timeout", "Prompt wait exceeded \{ms} ms", Some(tail))
     @session.SelectionEof(tail) =>
@@ -136,12 +142,13 @@ fn failure(
 ///|
 async fn evaluate_file(
   path : String,
+  strict~ : Bool = false,
   run~ : Bool,
   trace_enabled~ : Bool,
   include_tail~ : Bool,
 ) -> (Int32, Json) {
   let trace : Array[TraceStep]? = if trace_enabled { Some([]) } else { None }
-  let scenario = parse_scenario(read_scenario_file(path), path) catch {
+  let scenario = parse_scenario(read_scenario_file(path), path, strict~) catch {
     Invalid(_) as error => return (2, with_trace(failure(error, false), trace))
     error => return (2, with_trace(failure(Invalid("\{error}"), false), trace))
   }
@@ -174,11 +181,18 @@ async fn evaluate_file(
 ///|
 async fn execute_file(
   path : String,
+  strict~ : Bool = false,
   run~ : Bool,
   include_tail~ : Bool,
   trace_enabled~ : Bool = false,
 ) -> Unit {
-  let (code, report) = evaluate_file(path, run~, include_tail~, trace_enabled~)
+  let (code, report) = evaluate_file(
+    path,
+    run~,
+    include_tail~,
+    trace_enabled~,
+    strict~,
+  )
   println(report.stringify())
   if code != 0 {
     @env.exit(code)
@@ -248,7 +262,7 @@ async fn execute_suite(
 
 ///|
 let usage : String =
-  #|Usage: mooninteract check SCENARIO.json
+  #|Usage: mooninteract check SCENARIO.json [--strict]
   #|       mooninteract run SCENARIO.json [--no-output-tail] [--trace]
   #|       mooninteract suite [--no-output-tail] [--trace] [--junit REPORT.xml] [--] SCENARIO.json ...
 
@@ -263,6 +277,8 @@ fn usage_error() -> Unit {
 async fn main {
   match @env.args()[:] {
     [_, "check", path] => execute_file(path, run=false, include_tail=false)
+    [_, "check", path, "--strict"] =>
+      execute_file(path, run=false, include_tail=false, strict=true)
     [_, "run", path, .. flags] => execute_run(path, flags)
     [_, "suite", .. args] => parse_suite_args(args)
     [_, "--help"] => println(usage)

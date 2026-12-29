@@ -82,6 +82,14 @@ with tempfile.TemporaryDirectory() as directory:
     case.write_text(json.dumps(config), encoding="utf-8")
     assert run(case, 0, command="check") == {"ok": True, "steps": 1}
     assert not marker.exists(), "check must not start the child"
+    for typo in (
+        {**config, "step_timeout": 500},
+        {**config, "steps": [{"op": "expect", "text": "x", "timeout": 5}, *config["steps"]]},
+        {**config, "steps": [{"op": "expect_any", "choices": [{"text": "x", "replay": "y"}]}, *config["steps"]]},
+    ):
+        case.write_text(json.dumps(typo), encoding="utf-8")
+        assert run(case, 0, command="check")["ok"]
+        assert "unknown field" in run(case, 2, "--strict", command="check")["detail"]
 
     config["steps"].insert(0, {"op": "expect", "regex": "["})
     case.write_text(json.dumps(config), encoding="utf-8")
@@ -89,6 +97,32 @@ with tempfile.TemporaryDirectory() as directory:
     assert invalid_regex["kind"] == "configuration", invalid_regex
     assert invalid_regex["detail"].startswith("Step 1:"), invalid_regex
     assert not marker.exists(), "invalid configurations must not start the child"
+    for pattern in ("^", "a*", "(x|)", "ok?"):
+        config["steps"][0] = {"op": "expect_any", "choices": [{"text": "ok"}, {"regex": pattern}]}
+        case.write_text(json.dumps(config), encoding="utf-8-sig")
+        if pattern == "ok?":
+            assert run(case, 0, command="check")["ok"]
+            continue
+        for command in ("check", "run"):
+            failure = run(case, 2, command=command)
+            assert failure["kind"] == "configuration" and "Step 1" in failure["detail"], failure
+        assert not marker.exists()
+
+with tempfile.TemporaryDirectory() as directory:
+    case = pathlib.Path(directory) / "boundary.json"
+    config = {
+        "program": "/bin/sh", "args": ["-c", r"printf '\033[3'"], "strip_sgr": True,
+        "steps": [{"op": "expect", "text": "\x1b[3", "scan_limit": 3}, {"op": "exit", "code": 0}],
+    }
+    for limit in (3, 4):
+        config["steps"][0]["scan_limit"] = limit
+        case.write_text(json.dumps(config), encoding="utf-8")
+        assert run(case, 0)["ok"]
+    config["steps"][0]["scan_limit"] = 3
+    for command in (r"printf '\033[31mok'", r"printf '\033[3'; IFS= read -r line"):
+        config["args"][1] = command
+        case.write_text(json.dumps(config), encoding="utf-8")
+        assert run(case, 1)["kind"] == "limit"
 
 with tempfile.TemporaryDirectory() as directory:
     case = pathlib.Path(directory) / "finish.json"

@@ -14,6 +14,7 @@ jobs:
       - run: moon check --target native --deny-warn
       - run: moon build --target native
       - run: moon test --target native
+      - run: moon test --target js
       - name: Run consumer outside the checkout against Mooncakes
         run: |
           cp -R integration/consumer "$RUNNER_TEMP/wizard"

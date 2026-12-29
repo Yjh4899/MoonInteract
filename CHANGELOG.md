@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.17
+
+- Reject regexes matching empty input before spawning a PTY. Keep a consuming match when a context-dependent zero-width candidate also matches.
+- Resolve an incomplete SGR sequence at EOF when it exactly fills the scan budget. Preserve lookahead for the next wait.
+- Accept a leading UTF-8 BOM, validate the type of `$schema` and support opt-in field checking via `check FILE --strict`.
+
 ## 0.1.16
 
 - Add opt-in step traces for single scenarios and suites, with selected prompt alternatives.

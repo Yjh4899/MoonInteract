@@ -21,7 +21,9 @@ async fn read_scenario_file(path : String) -> String {
       }
     }
   }
-  @utf8.decode(buffer.to_bytes()[:]) catch {
+  let bytes = buffer.to_bytes()
+  let offset = if bytes.has_prefix(b"\xef\xbb\xbf") { 3 } else { 0 }
+  @utf8.decode(bytes[offset:]) catch {
     _ => raise Invalid("Scenario files must be valid UTF-8")
   }
 }

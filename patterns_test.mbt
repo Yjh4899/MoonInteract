@@ -17,6 +17,22 @@ test "capture byte regex and resolve earliest start and declaration order" {
 }
 
 ///|
+test "preflight rejects empty matches and keeps consuming alternatives usable" {
+  for source in ["^", "a*", "$"] {
+    let regex = @mooninteract.Pattern::regex(source)
+    let result = Ok(@mooninteract.validate_patterns([regex])) catch {
+      e => Err(e)
+    }
+    assert_true(result is Err(@mooninteract.ZeroWidthMatch))
+    let match_result = @mooninteract.find_prompt(b"ok", [
+      @mooninteract.Exact(b"ok"),
+      regex,
+    ])
+    assert_true(match_result is Some({ index: 0, .. }))
+  }
+}
+
+///|
 test "reject regex that would consume no output" {
   let regex = @mooninteract.Pattern::regex("^")
   let result = Ok(@mooninteract.find_prompt(b"text", [regex])) catch {

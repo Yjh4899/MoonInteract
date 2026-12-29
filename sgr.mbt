@@ -73,6 +73,11 @@ pub fn SgrFilter::feed(self : SgrFilter, input : BytesView) -> Bytes {
 }
 
 ///|
+pub fn SgrFilter::has_pending(self : SgrFilter) -> Bool {
+  self.pending.length() > 0
+}
+
+///|
 /// Emit a pending, incomplete sequence literally when the stream reaches EOF.
 pub fn SgrFilter::finish(self : SgrFilter) -> Bytes {
   let output = Buffer()

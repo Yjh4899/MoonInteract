@@ -62,6 +62,7 @@ pub struct SgrFilter {
 }
 pub fn SgrFilter::feed(Self, BytesView) -> Bytes
 pub fn SgrFilter::finish(Self) -> Bytes
+pub fn SgrFilter::has_pending(Self) -> Bool
 pub fn SgrFilter::new() -> Self
 pub fn SgrFilter::raw_match(Self, PromptMatch) -> PromptMatch?
 pub fn SgrFilter::raw_span(Self, Int32, Int32) -> (Int32, Int32)?

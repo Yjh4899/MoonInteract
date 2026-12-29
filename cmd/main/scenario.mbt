@@ -53,8 +53,17 @@ fn parse_choice(value : Json) -> Choice raise {
   let (pattern, description) = match value {
     { "text": String(text), "regex"? : None, .. } if text != "" =>
       (@prompt.Exact(@utf8.encode(text)), text)
-    { "regex": String(source), "text"? : None, .. } if source != "" =>
-      (@prompt.Pattern::regex(source), source)
+    { "regex": String(source), "text"? : None, .. } if source != "" => {
+      let pattern = @prompt.Pattern::regex(source)
+      @prompt.validate_patterns([pattern]) catch {
+        @prompt.ZeroWidthMatch =>
+          raise Invalid(
+            "Regex must consume at least one byte. Remove empty alternatives or optional-only patterns",
+          )
+        _ => raise Invalid("Invalid prompt pattern")
+      }
+      (pattern, source)
+    }
     _ =>
       raise Invalid("Each choice requires exactly one nonempty text or regex")
   }
@@ -150,8 +159,59 @@ fn read_positive_int(
 }
 
 ///|
-fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
+fn check_fields(
+  value : Json,
+  allowed : ArrayView[String],
+  location : String,
+) -> Unit raise ConfigError {
+  if value is Object(fields) {
+    for key, _ in fields {
+      if !allowed.contains(key) {
+        raise Invalid("\{location}: unknown field '\{key}'")
+      }
+    }
+  }
+}
+
+///|
+fn check_step_fields(value : Json) -> Unit raise ConfigError {
+  guard value is { "op": String(op), .. } else { return }
+  match op {
+    "expect" =>
+      check_fields(
+        value,
+        ["op", "text", "regex", "reply", "capture", "timeout_ms", "scan_limit"],
+        op,
+      )
+    "expect_any" => {
+      check_fields(value, ["op", "choices", "timeout_ms", "scan_limit"], op)
+      if value is { "choices": Array(choices), .. } {
+        for i, choice in choices {
+          check_fields(
+            choice,
+            ["text", "regex", "reply", "capture"],
+            "Choice \{i + 1}",
+          )
+        }
+      }
+    }
+    "send" => check_fields(value, ["op", "text", "from", "from_env", "key"], op)
+    "resize" => check_fields(value, ["op", "rows", "cols"], op)
+    "exit" => check_fields(value, ["op", "code", "output_limit"], op)
+    _ => ()
+  }
+}
+
+///|
+fn parse_scenario(
+  source : String,
+  scenario_path : String,
+  strict~ : Bool = false,
+) -> Scenario raise {
   let data = @json.parse(source, reject_duplicate_keys=true)
+  if data is { "$schema": schema, .. } && !(schema is String(_)) {
+    raise Invalid("$schema must be a string")
+  }
   guard data
     is {
       "program": String(program),
@@ -172,6 +232,19 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
   if program.contains("\u{0}") {
     raise Invalid("program must not contain NUL")
   }
+  if strict {
+    check_fields(
+      data,
+      [
+        "$schema", "program", "args", "cwd", "terminal", "env", "inherit_env", "strip_sgr",
+        "timeout_ms", "step_timeout_ms", "steps",
+      ],
+      "Scenario",
+    )
+    if terminal is Some(size) {
+      check_fields(size, ["rows", "cols"], "terminal")
+    }
+  }
   let args = raw_args.map(arg => {
     match arg {
       String(value) if !value.contains("\u{0}") => value[:]
@@ -186,7 +259,12 @@ fn parse_scenario(source : String, scenario_path : String) -> Scenario raise {
   )
   let steps = []
   for i, step in raw_steps {
-    let parsed = parse_step(step, default_timeout) catch {
+    let parsed = try {
+      if strict {
+        check_step_fields(step)
+      }
+      parse_step(step, default_timeout)
+    } catch {
       Invalid(detail) => raise Invalid("Step \{i + 1}: \{detail}")
       error => raise Invalid("Step \{i + 1}: \{error}")
     }

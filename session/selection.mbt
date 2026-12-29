@@ -36,10 +36,28 @@ pub async fn Session::expect_any(
   let matched = @async.with_timeout_opt(timeout_ms, async fn() {
     while true {
       let room = limit - scanned.length()
-      if room == 0 {
-        raise SelectionLimit(limit, diagnostic_tail(scanned.to_bytes()))
-      }
-      let chunk = if self.unread.length() > 0 {
+      let chunk = if room == 0 {
+        // Only EOF can make a partial SGR visible at the exact byte boundary.
+        // Keep a lookahead byte for the next wait. Bound the probe for a live PTY.
+        if self.unread.length() == 0 &&
+          filter is Some(projector) &&
+          projector.has_pending() {
+          match
+            @async.with_timeout_opt(25, async fn() {
+              self.terminal.read_some(max_len=1)
+            }) {
+            Some(None) => None
+            Some(Some(extra)) => {
+              self.unread = extra
+              raise SelectionLimit(limit, diagnostic_tail(scanned.to_bytes()))
+            }
+            None =>
+              raise SelectionLimit(limit, diagnostic_tail(scanned.to_bytes()))
+          }
+        } else {
+          raise SelectionLimit(limit, diagnostic_tail(scanned.to_bytes()))
+        }
+      } else if self.unread.length() > 0 {
         Some(self.unread)
       } else {
         self.terminal.read_some(max_len=256)

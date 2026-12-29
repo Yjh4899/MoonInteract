@@ -32,8 +32,10 @@ pub fn validate_patterns(
     raise InvalidPatterns
   }
   for pattern in patterns {
-    if pattern is Exact(b"") {
-      raise InvalidPatterns
+    match pattern {
+      Exact(b"") => raise InvalidPatterns
+      Regex(regex) if regex.execute(b""[:]) is Some(_) => raise ZeroWidthMatch
+      _ => ()
     }
   }
 }
@@ -45,6 +47,7 @@ pub fn find_prompt(
   patterns : ArrayView[Pattern],
 ) -> PromptMatch? raise PatternError {
   let mut best : PromptMatch? = None
+  let mut zero_width = false
   for index, pattern in patterns {
     let candidate = match pattern {
       Exact(needle) =>
@@ -63,7 +66,8 @@ pub fn find_prompt(
           Some(found) => {
             let content = found.content().to_owned()
             if content.length() == 0 {
-              raise ZeroWidthMatch
+              zero_width = true
+              continue
             }
             let start = found.before().length()
             let groups = []
@@ -87,6 +91,9 @@ pub fn find_prompt(
         best = candidate
       }
     }
+  }
+  if best is None && zero_width {
+    raise ZeroWidthMatch
   }
   best
 }

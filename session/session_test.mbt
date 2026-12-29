@@ -1,4 +1,38 @@
 ///|
+async test "incomplete SGR at EOF exactly fills the raw scan budget" {
+  @async.with_timeout(5000, async fn() {
+    @pty.with_pty("/bin/sh", ["-c", "printf '\\033[3'"], async fn(pty) {
+      let session = @session.Session::new(pty)
+      let found = session.expect_any(
+        [@prompt.Exact(b"missing"), @prompt.Exact(b"\x1b[3")],
+        strip_sgr=true,
+        limit=3,
+      )
+      assert_eq(found.index, 1)
+      assert_eq(found.end, 3)
+      session.assert_exit()
+    })
+  })
+}
+
+///|
+async test "a scan limit keeps the color continuation for the next wait" {
+  @async.with_timeout(5000, async fn() {
+    @pty.with_pty("/bin/sh", ["-c", "printf '\\033[31mOK'"], async fn(pty) {
+      let session = @session.Session::new(pty)
+      let result = Ok(
+        session.expect_any([@prompt.Exact(b"\x1b[3")], strip_sgr=true, limit=3),
+      ) catch {
+        e => Err(e)
+      }
+      assert_true(result is Err(@session.SelectionLimit(3, _)))
+      session.expect(b"1mOK")
+      session.assert_exit()
+    })
+  })
+}
+
+///|
 async test "independent PTYs isolate simultaneous replies" {
   @async.with_timeout(5000, async fn() {
     @async.with_task_group() <| group => {

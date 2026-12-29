@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 
 
 def cli_check(path, code):
-    command = ["moon", "run", "--target", "native", "cmd/main", "--", "check", str(path)]
+    command = ["moon", "run", "--target", "native", "cmd/main", "--", "check", str(path), "--strict"]
     result = subprocess.run(command, capture_output=True, encoding="utf-8", timeout=30)
     if result.returncode != code:
         raise AssertionError((path, code, result.returncode, result.stdout, result.stderr))
@@ -25,6 +25,7 @@ for path in examples:
 
 base = {"program": "/bin/true", "args": [], "steps": [{"op": "exit", "code": 0}]}
 invalid = [
+    {**base, "$schema": False},
     {**base, "program": "app\x00"},
     {**base, "steps": []},
     {**base, "steps": [*base["steps"], *base["steps"]]},
