@@ -1,4 +1,29 @@
 ///|
+async test "independent PTYs isolate simultaneous replies" {
+  @async.with_timeout(5000, async fn() {
+    @async.with_task_group() <| group => {
+      for reply in [b"alpha", b"beta", b"gamma", b"delta"] {
+        group.spawn_bg(() => {
+          @pty.with_pty(
+            "/bin/sh",
+            [
+              "-c", "printf 'Input? '; IFS= read -r value; printf 'Result:%s' \"$value\"",
+            ],
+            async fn(pty) {
+              let session = @session.Session::new(pty)
+              session.expect(b"Input? ")
+              session.send_line(reply)
+              session.expect(b"Result:" + reply)
+              session.assert_exit()
+            },
+          )
+        })
+      }
+    }
+  })
+}
+
+///|
 async test "two prompts in one write and two rounds of input" {
   @async.with_timeout(5000, async fn() {
     @pty.with_pty(
