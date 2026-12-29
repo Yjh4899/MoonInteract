@@ -21,10 +21,12 @@ jobs:
           cd "$RUNNER_TEMP"
           archive=mooninteract-linux-x86_64.tar.gz
           release="https://github.com/$GITHUB_REPOSITORY/releases"
-          url="$release/latest/download"
-          if [ -n "$TAG" ]; then url="$release/download/$TAG"; fi
+          version=${TAG:-v0.1.16}
+          url="$release/download/$version"
           curl -fsSL --retry 3 -o "$archive" "$url/$archive"
-          sha256sum "$archive"
+          if [ "$version" = v0.1.16 ]; then
+            echo "50006a1122418132bf1dae74af13f6c0d3338bf86dabc8336b9ea4fc4f96b55c  $archive" | sha256sum -c -
+          fi
           tar -xzf "$archive"
           cd mooninteract-linux-x86_64
           ./mooninteract check examples/setup.json

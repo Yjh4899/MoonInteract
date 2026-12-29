@@ -4,12 +4,15 @@
 
 ## 使用发布包快速验收
 
+终验使用 [v0.1.16](https://github.com/Yjh4899/MoonInteract/releases/tag/v0.1.16)，对应源码 [ff5e69a](https://github.com/Yjh4899/MoonInteract/tree/ff5e69a4bd38dbd5bdefd9366811f4127eb64046)。[Mooncakes 会话库](https://mooncakes.io/docs/Yjh4899/mooninteract@0.1.16) 与 CLI 版本一致。复验脚本和独立示例见下方[源码验收](#在干净环境从源码复现)。
+
 Linux x86-64 下可以下载并解包 Release 中的 mooninteract-linux-x86_64.tar.gz，直接调用 mooninteract。CI 会在独立目录解包，用受限 PATH 运行所有样例，并验证预期超时。需要了解兼容性或复现归档时，见[验收包说明](bundle.md)。
 
 在空目录执行以下命令。最后一条预期退出 1，报告应包含第 2 步、`timeout`、`Never printed` 和状态 `failed`。
 
 ```sh
-curl -fsSL -o mooninteract-linux-x86_64.tar.gz https://github.com/Yjh4899/MoonInteract/releases/latest/download/mooninteract-linux-x86_64.tar.gz
+curl -fsSL -o mooninteract-linux-x86_64.tar.gz https://github.com/Yjh4899/MoonInteract/releases/download/v0.1.16/mooninteract-linux-x86_64.tar.gz
+echo '50006a1122418132bf1dae74af13f6c0d3338bf86dabc8336b9ea4fc4f96b55c  mooninteract-linux-x86_64.tar.gz' | sha256sum -c -
 tar -xzf mooninteract-linux-x86_64.tar.gz
 cd mooninteract-linux-x86_64
 ./mooninteract check examples/setup.json
@@ -29,7 +32,9 @@ moon test --target native
 python3 scripts/check_cli.py
 ```
 
-参考行为验证需要 Python 环境中的 `pexpect==4.9.0`，运行 `python3 scripts/check_reference.py`。脚本读取同一份初始化向导场景，检查逐轮提示、分支回复和退出码。
+按 [README 接入示例](../README.md#在-moonbit-项目中使用) 从仓库外运行独立向导。Linux 下可从仓库根目录运行 `python3 scripts/check_lifecycle.py`。在 Ubuntu 上交替运行 24 场正常退出和 24 场超时后，48 个直接子进程均已回收，父进程 48 次文件描述符采样均为 8。不同环境的初始数量可能不同。可在 [Linux 验收工作流](https://github.com/Yjh4899/MoonInteract/actions/workflows/stable_check.yml) 的 check_lifecycle.py 步骤查看采样值。
+
+安装 `pexpect==4.9.0` 后执行 `python3 scripts/check_reference.py`。向导、捕获回填、非法输入重试、静默超时、提前 EOF 和退出码不符共六组对照，按命中候选、结束步骤及结果类型核对。实现取舍和测试边界见[架构说明](architecture.md)。
 
 ## 通过同一个入口检查交付范围
 

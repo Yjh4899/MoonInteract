@@ -21,6 +21,8 @@ assert len(suite.findall(".//testcase")) == 10
 assert not suite.findall(".//failure") and not suite.findall(".//error")
 
 setup = Path("examples/setup.json")
+plain = subprocess.check_output(["./mooninteract", "run", str(setup)], timeout=15)
+assert json.loads(plain) == {"ok": True, "steps": 5}
 result = trace(setup, 0)
 assert result["ok"] and result["trace"][2]["selected_choice"] == 2
 

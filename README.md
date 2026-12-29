@@ -6,7 +6,41 @@ MoonInteract uses a real Linux pseudo-terminal (PTY) to test programs that wait 
 
 Linux x86-64 可以从 [GitHub Release](https://github.com/Yjh4899/MoonInteract/releases/latest) 下载免工具链的验收包。解包后可直接运行 CLI；包中附带示例、Schema、构建环境和依赖许可证。详见[验收包说明](docs/bundle.md)。
 
-## 快速开始
+## 一分钟运行初始化向导
+
+在 Ubuntu 22.04 x86-64 的空目录中运行。向导会询问项目名和模板，MoonInteract 在第三步选中第二个候选，发送 `cli`，最后检查退出码。
+
+```sh
+curl -fsSL -o mooninteract-linux-x86_64.tar.gz https://github.com/Yjh4899/MoonInteract/releases/download/v0.1.16/mooninteract-linux-x86_64.tar.gz
+tar -xzf mooninteract-linux-x86_64.tar.gz
+cd mooninteract-linux-x86_64
+./mooninteract run examples/setup.json
+./mooninteract run examples/setup.json --trace
+```
+
+第一条运行命令输出 `{"ok":true,"steps":5}`。第二条的第三步包含 `"selected_choice":2`。
+
+在解包目录运行 `./mooninteract run examples/timeout.json --trace` 可查看失败报告。退出码为 1，下面摘录定位问题所需的字段。
+
+```json
+{"ok":false,"step":2,"kind":"timeout","expected":["Never printed"]}
+```
+
+## 在 MoonBit 项目中使用
+
+在装有 MoonBit 和 C 编译器的 Linux 上，从仓库根目录复制[独立示例](integration/consumer/main.mbt)到临时目录。它从 Mooncakes 引用 v0.1.16，等待名称提示、发送 demo、核对生成结果并断言退出码，成功时打印 `Wizard passed`。
+
+```sh
+demo_dir=$(mktemp -d)
+cp -R integration/consumer "$demo_dir/wizard"
+cd "$demo_dir/wizard"
+moon update
+moon run --target native .
+```
+
+已有项目可直接参考 [moon.mod](integration/consumer/moon.mod) 和 [moon.pkg](integration/consumer/moon.pkg)。[架构与交互时序](docs/architecture.md) 解释提示跨读取、剩余字节保留和超时清理。
+
+## 从源码运行 CLI
 
 在 Linux 上安装 MoonBit 和 C 编译器。完整 CLI 测试还需要 Python 3 和 sqlite3。首次克隆后从仓库根目录执行下列命令，最后一条故意触发超时，预期退出码为 1。
 
@@ -22,7 +56,6 @@ moon run --target native cmd/main -- run examples/timeout.json --trace
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
-从 Mooncakes 使用库时，在使用方模块运行 `moon add Yjh4899/mooninteract@0.1.16` 并导入 `Yjh4899/mooninteract/session`。
 
 ## 批量执行
 
