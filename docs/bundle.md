@@ -6,6 +6,7 @@
 tar -xzf mooninteract-linux-x86_64.tar.gz
 cd mooninteract-linux-x86_64
 ./mooninteract check examples/setup.json
+./mooninteract check examples/setup.json --strict
 ./mooninteract run examples/setup.json
 ~~~
 

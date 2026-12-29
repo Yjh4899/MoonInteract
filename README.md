@@ -11,7 +11,7 @@ Linux x86-64 可以从 [GitHub Release](https://github.com/Yjh4899/MoonInteract/
 在 Ubuntu 22.04 x86-64 的空目录中运行。向导会询问项目名和模板，MoonInteract 在第三步选中第二个候选，发送 `cli`，最后检查退出码。
 
 ```sh
-curl -fsSL -o mooninteract-linux-x86_64.tar.gz https://github.com/Yjh4899/MoonInteract/releases/download/v0.1.16/mooninteract-linux-x86_64.tar.gz
+curl -fsSL -o mooninteract-linux-x86_64.tar.gz https://github.com/Yjh4899/MoonInteract/releases/download/v0.1.17/mooninteract-linux-x86_64.tar.gz
 tar -xzf mooninteract-linux-x86_64.tar.gz
 cd mooninteract-linux-x86_64
 ./mooninteract run examples/setup.json
@@ -28,7 +28,7 @@ cd mooninteract-linux-x86_64
 
 ## 在 MoonBit 项目中使用
 
-在装有 MoonBit 和 C 编译器的 Linux 上，从仓库根目录复制[独立示例](integration/consumer/main.mbt)到临时目录。它从 Mooncakes 引用 v0.1.16，等待名称提示、发送 demo、核对生成结果并断言退出码，成功时打印 `Wizard passed`。
+在装有 MoonBit 和 C 编译器的 Linux 上，从仓库根目录复制[独立示例](integration/consumer/main.mbt)到临时目录。它从 Mooncakes 引用 v0.1.17，等待名称提示、发送 demo、核对生成结果并断言退出码，成功时打印 `Wizard passed`。
 
 ```sh
 demo_dir=$(mktemp -d)
@@ -56,6 +56,14 @@ moon run --target native cmd/main -- run examples/timeout.json --trace
 
 check 指令解析步骤并编译正则，验证时无需启动子进程。setup.json 按提示回答名称和模板，并以 JSON 报告成功。timeout.json 在第 2 步超时，进程退出码为 1。参数或场景文件无效时退出码为 2。每次运行输出一行 JSON，失败报告包含步骤编号、错误类型和消息。等待失败时还可附带最多 512 字节终端输出，经 UTF-8 容错解码。如需省略终端输出，可在场景路径后加上 --no-output-tail。失败步骤和预期提示仍会保留。退出阶段的输出超限用 exit_output_limit 报告，退出码不符用 exit 报告。
 
+
+### 配置排错
+
+用 `mooninteract check examples/setup.json --strict` 检查字段拼写。严格模式会指出顶层、终端、步骤和候选中的未知字段，例如误写的 `timeout`。默认模式允许附加元数据。场景接受 UTF-8 文件开头的 BOM，`$schema` 如有提供须为字符串。
+
+`check` 可在构建被测程序前运行。程序路径、执行权限和工作目录由运行环境决定。启动失败时 `run` 返回退出码 1、`kind=error` 和 `step=null`。请检查 PATH、场景文件所在目录及 cwd。
+
+提示正则必须消费字节。`^` 和 `a*` 可以匹配空输入，预检会指出所在步骤，退出码为 2。可用 `^Ready` 或 `a+` 表达需要实际读到内容的提示。仅在特定上下文产生的零宽结果由运行时检查，其他有效候选仍可命中。
 
 ## 批量执行
 
@@ -111,6 +119,8 @@ moon run --target native cmd/main -- suite examples/setup.json examples/retry.js
 把场景的 strip_sgr 设为 true，即可在精确和正则匹配时忽略 ANSI SGR 颜色与样式码。它可处理跨多次读取的 SGR，支持带颜色片段的提示和正则捕获。默认仍按原始字节匹配。终端移动光标、清屏等其他控制序列仍参与匹配，诊断保持原始输入。真实示例见 examples/styled.json。
 
 ### 从环境变量发送私有输入
+
+终端回显也会消耗下一步的原始扫描预算。4095 字节的输入加上回显换行可能用尽默认的 4096 字节。测试长输入时可在下一步设置 `"scan_limit":8192`，并为启动日志和实际提示预留空间。输入敏感值时，建议被测程序在显示提示前关闭回显。
 
 在 send 步骤指定 from_env，场景文件只保存变量名。check 验证配置，无需设置该变量。run 和 suite 会在启动被测程序前读取变量并检查它是否为不含 ASCII 控制字符、最多 4095 字节的单行输入。
 
