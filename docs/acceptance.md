@@ -4,15 +4,15 @@
 
 ## 使用发布包快速验收
 
-终验使用 [v0.1.16](https://github.com/Yjh4899/MoonInteract/releases/tag/v0.1.16)，对应源码 [ff5e69a](https://github.com/Yjh4899/MoonInteract/tree/ff5e69a4bd38dbd5bdefd9366811f4127eb64046)。[Mooncakes 会话库](https://mooncakes.io/docs/Yjh4899/mooninteract@0.1.16) 与 CLI 版本一致。复验脚本和独立示例见下方[源码验收](#在干净环境从源码复现)。
+终验使用 [v0.1.17](https://github.com/Yjh4899/MoonInteract/releases/tag/v0.1.17)，对应源码 [145eead](https://github.com/Yjh4899/MoonInteract/tree/145eeada4792370bc10592c722ef569cf6f6f83c)。[Mooncakes 会话库](https://mooncakes.io/docs/Yjh4899/mooninteract@0.1.17) 与 CLI 版本一致。复验脚本和独立示例见下方[源码验收](#在干净环境从源码复现)。
 
 Linux x86-64 下可以下载并解包 Release 中的 mooninteract-linux-x86_64.tar.gz，直接调用 mooninteract。CI 会在独立目录解包，用受限 PATH 运行所有样例，并验证预期超时。需要了解兼容性或复现归档时，见[验收包说明](bundle.md)。
 
 在空目录执行以下命令。最后一条预期退出 1，报告应包含第 2 步、`timeout`、`Never printed` 和状态 `failed`。
 
 ```sh
-curl -fsSL -o mooninteract-linux-x86_64.tar.gz https://github.com/Yjh4899/MoonInteract/releases/download/v0.1.16/mooninteract-linux-x86_64.tar.gz
-echo '50006a1122418132bf1dae74af13f6c0d3338bf86dabc8336b9ea4fc4f96b55c  mooninteract-linux-x86_64.tar.gz' | sha256sum -c -
+curl -fsSL -o mooninteract-linux-x86_64.tar.gz https://github.com/Yjh4899/MoonInteract/releases/download/v0.1.17/mooninteract-linux-x86_64.tar.gz
+echo '221ea449b9f455b99bbbf521473261e37fce0e353a187c2350ea799c3d2ae8b3  mooninteract-linux-x86_64.tar.gz' | sha256sum -c -
 tar -xzf mooninteract-linux-x86_64.tar.gz
 cd mooninteract-linux-x86_64
 ./mooninteract check examples/setup.json
