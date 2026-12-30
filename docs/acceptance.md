@@ -4,6 +4,8 @@
 
 ## 使用发布包快速验收
 
+[浏览器回放](https://yjh4899.github.io/MoonInteract/) 使用 v0.1.17 的 Linux x86-64 发布包。每个场景直接运行一次取得 --trace 报告，再使用 util-linux script 和 tee 录制一次终端文本，比对两次步骤、分支和状态。录制时开启输入回显并移除回车符。网页按步骤重放，原始数据见 [records.js](records.js)。在 Debian 12 上安装 Python 3、sqlite3 和 util-linux 后，从仓库根目录运行 `python3 scripts/capture_demo.py /path/to/mooninteract` 可重新采集。SQLite 版本行随环境变化。
+
 终验使用 [v0.1.17](https://github.com/Yjh4899/MoonInteract/releases/tag/v0.1.17)，对应源码 [145eead](https://github.com/Yjh4899/MoonInteract/tree/145eeada4792370bc10592c722ef569cf6f6f83c)。[Mooncakes 会话库](https://mooncakes.io/docs/Yjh4899/mooninteract@0.1.17) 与 CLI 版本一致。复验脚本和独立示例见下方[源码验收](#在干净环境从源码复现)。
 
 Linux x86-64 下可以下载并解包 Release 中的 mooninteract-linux-x86_64.tar.gz，直接调用 mooninteract。CI 会在独立目录解包，用受限 PATH 运行所有样例，并验证预期超时。需要了解兼容性或复现归档时，见[验收包说明](bundle.md)。
@@ -21,6 +23,23 @@ cd mooninteract-linux-x86_64
 ```
 
 [发布包验收记录](https://github.com/Yjh4899/MoonInteract/actions/workflows/release_check.yml) 使用公开下载地址和包内示例。可在解包目录执行[十场景 JUnit 命令](bundle.md)，再运行 `python3 /path/to/MoonInteract/scripts/check_release.py`，将路径替换为本地仓库位置。
+
+## GCC 14
+
+Debian 12 上使用 GCC 14.3、glibc 2.36 和 moonc 1.0.0-rc3 时，moonbitlang/async 0.22.4 的 C 文件需要 glibc 的 GNU 扩展声明。若报 posix_spawn_file_actions_addchdir_np 隐式声明，在运行构建或独立示例前，在当前终端执行以下命令。MoonBit 按编译器前缀查找配套的 ar。
+
+```sh
+mi_tools=$(mktemp -d)
+cat > "$mi_tools/mi-cc" <<'SH'
+#!/bin/sh
+exec gcc -D_GNU_SOURCE= "$@"
+SH
+chmod +x "$mi_tools/mi-cc"
+ln -s "$(command -v ar)" "$mi_tools/mi-ar"
+export MOON_CC="$mi_tools/mi-cc"
+```
+
+本配置在上述环境通过了原生构建、23 项测试、初始化向导和 SQLite 场景。设置仅在当前终端生效。
 
 ## 在干净环境从源码复现
 

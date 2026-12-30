@@ -1,0 +1,59 @@
+* { box-sizing: border-box }
+body { margin:0; background:#f7f7f2; color:#172521; font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif }
+main, nav { width:min(1060px,92%); margin:auto }
+header { border-bottom:1px solid #dce0d8 }
+nav,.brand,.bar,.controls,.links,.cases { display:flex; align-items:center; gap:22px }
+nav { height:74px; font-size:14px }
+a { color:inherit; text-decoration:none }
+a:hover, summary:hover { text-decoration:underline }
+.brand { margin-right:auto; gap:10px; font-size:21px; font-weight:750; letter-spacing:-.8px }
+.brand b { background:#164a40; color:#ccfc82; font:700 22px/35px monospace; text-align:center; width:36px; border-radius:9px }
+.label,.bar,.screen,#counter,pre { font-family:Consolas,"Liberation Mono",monospace }
+.label { margin-top:46px; color:#367160; letter-spacing:1px; font-size:14px; font-weight:bold }
+h1 { font-size:clamp(29px,4.3vw,50px); letter-spacing:-.04em; margin:9px 0; line-height:1.3 }
+p,footer { color:#54665f; margin:0 }
+button { cursor:pointer; color:inherit; font:inherit; border:none; background:transparent; padding:0 }
+button:focus-visible,a:focus-visible { outline:3px solid #339d90; outline-offset:3px }
+.cases { margin-top:32px; gap:28px; font-size:16px }
+.cases button { padding:9px 1px 12px; border-bottom:3px solid transparent; color:#52605b }
+.cases button[aria-pressed=true],.cases button:hover { border-color:#196b55; color:#145340; font-weight:bold }
+section { display:grid; grid-template-columns:1.52fr 1fr; background:white; border-radius:16px; overflow:hidden; box-shadow:0 6px 25px #182b2110,0 0 0 1px #dae0d8 }
+.console,.trace { min-width:0; display:flex; flex-direction:column }
+.console { background:#122524; color:#e2eee7 }
+.bar,.controls { padding:16px 24px; font-size:14px }
+.bar { gap:12px; color:#bed1c9; border-bottom:1px solid #ffffff1a }
+.bar i { background:#c2fa85; width:9px; height:9px; border-radius:50% }
+.bar span:last-child,#counter { margin-left:auto; color:#a8bdb5; font-size:13px }
+.screen { padding:26px 24px; font-size:16px; min-height:270px; flex:1; overflow-wrap:anywhere }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:17px 0 0; line-height:1.6 }
+.command { color:#bbf394 }
+.controls { border-top:1px solid #ffffff1a; gap:16px }
+#play { background:#c2fa85; color:#122524; border-radius:7px; padding:7px 16px; font-weight:bold }
+.trace { padding:21px 26px 16px }
+h2 { margin:0; font-size:19px }
+ol { padding:0; margin:12px 0; list-style:none; flex:1 }
+li { padding:10px 0; font-size:15px; display:flex; gap:10px; overflow-wrap:anywhere; align-items:baseline; border-top:1px solid #edf0eb }
+li span { font:bold 15px monospace; color:#137d57 }
+li.pending,li.pending span { color:#7a8580 }
+li.failed,li.failed span,.failure { color:#ad4226 }
+#result { font-weight:600; font-size:15px; border-top:1px solid #dce0d8; padding:13px 0 5px }
+.links { margin:20px 0; font-size:14px; color:#155d4c; flex-wrap:wrap; gap:10px 22px }
+.links button { text-decoration:underline; text-underline-offset:4px }
+.links a:last-child { margin-left:auto }
+details { border-block:1px solid #dce0d8; padding:14px 0; font-size:14px }
+summary { cursor:pointer }
+footer { font-size:13px; margin:20px 0 38px }
+footer a { text-decoration:underline }
+@media(max-width:760px){
+  nav { gap:12px; font-size:12px; height:60px }
+  .brand { font-size:17px; gap:6px }
+  .brand b { font-size:17px; width:29px; line-height:29px }
+  .label { margin-top:26px }
+  .cases { justify-content:space-between; gap:4px; font-size:clamp(12px,3.4vw,15px); margin-top:20px }
+  section { grid-template-columns:100% }
+  .screen { font-size:14px; padding:18px 15px; min-height:185px }
+  .bar,.controls,.trace { padding:13px 15px }
+  .links a:last-child { margin-left:0 }
+  .links { font-size:13px; gap:10px }
+  li { padding:7px 0 }
+}

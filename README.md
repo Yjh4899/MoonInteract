@@ -1,12 +1,20 @@
 # MoonInteract
 
-MoonInteract uses a real Linux pseudo-terminal (PTY) to test programs that wait for interactive input. Write a JSON scenario for CI or use the MoonBit session API directly.
+MoonInteract 用 Linux 伪终端（PTY）测试等待用户输入的命令行程序。用 JSON 描述交互步骤，在 CI 中检查输出和退出码，也可以直接调用 MoonBit 会话库。
+
+**[观看四个终端场景回放](https://yjh4899.github.io/MoonInteract/)** · [下载 Linux x86-64 版](https://github.com/Yjh4899/MoonInteract/releases/tag/v0.1.17) · [Mooncakes 会话库](https://mooncakes.io/docs/Yjh4899/mooninteract@0.1.17)
+
+[![Linux 构建和测试](https://github.com/Yjh4899/MoonInteract/actions/workflows/stable_check.yml/badge.svg)](https://github.com/Yjh4899/MoonInteract/actions/workflows/stable_check.yml) [![发布包复验](https://github.com/Yjh4899/MoonInteract/actions/workflows/release_check.yml/badge.svg)](https://github.com/Yjh4899/MoonInteract/actions/workflows/release_check.yml) [![MIT](https://img.shields.io/badge/license-MIT-22584b)](LICENSE)
+
+在浏览器中逐步查看向导选择模板、SQLite 返回查询结果、非法输入重试和超时定位。每个场景都附有原始 JSON 报告、场景文件和本地复现命令。
 
 [验收复现指南](docs/acceptance.md) · [版本记录](CHANGELOG.md) · [匹配器基准测试](docs/benchmark.md)
 
 Linux x86-64 可以从 [GitHub Release](https://github.com/Yjh4899/MoonInteract/releases/latest) 下载免工具链的验收包。解包后可直接运行 CLI；包中附带示例、Schema、构建环境和依赖许可证。详见[验收包说明](docs/bundle.md)。
 
 ## 一分钟运行初始化向导
+
+[向导场景](examples/setup.json) 核对提示、分支、生成消息和退出码。[发布包复验脚本](scripts/check_release.py) 另用相同步骤驱动写文件的向导，逐字节核对配置文件内容。
 
 在 Ubuntu 22.04 x86-64 的空目录中运行。向导会询问项目名和模板，MoonInteract 在第三步选中第二个候选，发送 `cli`，最后检查退出码。
 
@@ -41,6 +49,8 @@ moon run --target native .
 已有项目可直接参考 [moon.mod](integration/consumer/moon.mod) 和 [moon.pkg](integration/consumer/moon.pkg)。[架构与交互时序](docs/architecture.md) 解释提示跨读取、剩余字节保留和超时清理。
 
 ## 从源码运行 CLI
+
+需要 moonc 1.0.0-rc3 或更高版本。Ubuntu 22.04 x86-64 构建发布包。Debian 12 搭配 GCC 14 时请先按 [GCC 14 构建说明](docs/acceptance.md#gcc-14) 配置编译器。
 
 在 Linux 上安装 MoonBit 和 C 编译器。完整 CLI 测试还需要 Python 3 和 sqlite3。首次克隆后从仓库根目录执行下列命令，最后一条故意触发超时，预期退出码为 1。
 

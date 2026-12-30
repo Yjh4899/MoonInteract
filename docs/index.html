@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MoonInteract · 交互式命令行测试回放</title>
+<link rel="stylesheet" href="demo.css">
+<script defer src="records.js"></script>
+<script defer src="demo.js"></script>
+</head>
+<body>
+<header><nav><a class="brand" href="./"><b aria-hidden="true">›_</b> MoonInteract</a>
+<a href="https://github.com/Yjh4899/MoonInteract/blob/main/docs/acceptance.md">复现指南</a>
+<a href="https://github.com/Yjh4899/MoonInteract">GitHub ↗</a></nav></header>
+<main>
+<div class="label">LINUX PTY &nbsp;/&nbsp; v0.1.17</div>
+<h1>让命令行自己跑完一场对话</h1>
+<p>MoonInteract 等待程序发出提示，按场景输入答案，再检查输出和退出码。选择一个场景，逐步查看真实运行记录。</p>
+<div class="cases" role="group" aria-label="演示场景">
+<button data-key="setup">初始化向导</button><button data-key="sqlite">SQLite 查询</button><button data-key="retry">错误重试</button><button data-key="timeout">超时定位</button>
+</div>
+<section>
+<div class="console">
+<div class="bar"><i aria-hidden="true"></i><span id="file"></span><span>PTY 回放</span></div>
+<div class="screen"><div class="command"><strong>$ </strong><span id="command"></span></div><pre id="output"></pre></div>
+<div class="controls"><button id="play">▶ 播放</button><button id="next">下一步</button><span id="counter"></span></div>
+</div>
+<div class="trace"><h2>步骤追踪</h2><ol id="events"></ol><div id="result" role="status"></div></div>
+</section>
+<div class="links"><a id="source">查看场景源码 ↗</a><button id="copy">复制复现命令</button><a href="https://github.com/Yjh4899/MoonInteract/releases/tag/v0.1.17">下载 Linux 版 ↓</a></div>
+<details><summary>查看原始 JSON 报告</summary><pre id="report"></pre></details>
+<footer>录制于 Debian 12 x86-64。JSON 来自公开 CLI 的 --trace 输出。终端文本由 script 另跑同一场景采集，已核对步骤一致。回放按步骤展示，间隔经过调整。<a href="https://github.com/Yjh4899/MoonInteract/blob/main/docs/acceptance.md">复现方法</a></footer>
+</main>
+</body>
+</html>
